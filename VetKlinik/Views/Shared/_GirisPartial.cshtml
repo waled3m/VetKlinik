@@ -1,0 +1,28 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<Kullanici> GirisYoneticisi
+@inject UserManager<Kullanici> KullaniciYoneticisi
+
+@* Menünün sağ tarafı: giriş yapılmışsa kullanıcının adı ve Çıkış, yapılmamışsa Giriş / Kayıt Ol *@
+<ul class="navbar-nav">
+    @if (GirisYoneticisi.IsSignedIn(User))
+    {
+        var kullanici = await KullaniciYoneticisi.GetUserAsync(User);
+        <li class="nav-item">
+            <span class="nav-link text-dark">Merhaba, @kullanici?.AdSoyad</span>
+        </li>
+        <li class="nav-item">
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+                <button type="submit" class="nav-link btn btn-link text-dark">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Giris">Giriş</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+        </li>
+    }
+</ul>

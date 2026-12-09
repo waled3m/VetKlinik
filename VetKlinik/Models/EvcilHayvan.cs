@@ -37,6 +37,7 @@ public class EvcilHayvan
     // Yetkilendirmede kullanılacak: bir üye yalnızca kendi hayvanlarını görebilir.
     [Required]
     public string SahipId { get; set; } = string.Empty;
+    public Kullanici? Sahip { get; set; }
 
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = new List<AsiKaydi>();
     public ICollection<Randevu> Randevular { get; set; } = new List<Randevu>();

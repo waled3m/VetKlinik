@@ -19,9 +19,9 @@ public class Veteriner
     [StringLength(20)]
     public string? Telefon { get; set; }
 
-    // Veterinerin sisteme giriş yaptığı kullanıcı hesabı.
-    // Identity (kullanıcı sistemi) bir sonraki adımda eklenecek; şimdilik sadece kimlik numarasını tutuyoruz.
+    // Veterinerin sisteme giriş yaptığı kullanıcı hesabı (Identity). Hesabı olmayan veteriner de olabilir.
     public string? KullaniciId { get; set; }
+    public Kullanici? Kullanici { get; set; }
 
     // Hesaplanan alan: veritabanına yazılmaz.
     [Display(Name = "Ad Soyad")]

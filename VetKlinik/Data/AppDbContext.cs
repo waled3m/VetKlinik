@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Models;
 
@@ -5,7 +6,9 @@ namespace VetKlinik.Data;
 
 // Uygulamanın veritabanı bağlamı (Code First).
 // Her DbSet veritabanında bir tabloya karşılık gelir.
-public class AppDbContext : DbContext
+// IdentityDbContext<Kullanici> sayesinde kullanıcı, rol ve kullanıcı-rol tabloları
+// (AspNetUsers, AspNetRoles, AspNetUserRoles ...) da bu veritabanında oluşturulur.
+public class AppDbContext : IdentityDbContext<Kullanici>
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
@@ -78,6 +81,21 @@ public class AppDbContext : DbContext
         // Bir üyenin hayvanları sahip kimliği ile aranacak.
         modelBuilder.Entity<EvcilHayvan>()
             .HasIndex(e => e.SahipId);
+
+        // ---------- Kullanıcı (Identity) ilişkileri ----------
+        // Hayvanın sahibi bir kullanıcıdır. Kullanıcı silinirse hayvanları da silinir.
+        modelBuilder.Entity<EvcilHayvan>()
+            .HasOne(e => e.Sahip)
+            .WithMany(k => k.EvcilHayvanlar)
+            .HasForeignKey(e => e.SahipId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Veterinerin giriş hesabı (isteğe bağlı). Hesap silinirse veteriner kaydı kalır, bağlantı boşalır.
+        modelBuilder.Entity<Veteriner>()
+            .HasOne(v => v.Kullanici)
+            .WithMany()
+            .HasForeignKey(v => v.KullaniciId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         // ---------- Başlangıç verileri (Seed) ----------
         modelBuilder.Entity<Klinik>().HasData(new Klinik
