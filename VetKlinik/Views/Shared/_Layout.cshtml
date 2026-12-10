@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,10 +21,10 @@
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
                         </li>
                         @* Admin Paneli bağlantısı sadece Admin rolündeki kullanıcıya görünür *@
                         @if (User.IsInRole(Roller.Admin))
@@ -41,6 +41,21 @@
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @* İşlem sonrası tek seferlik mesajlar (controller'da TempData["Basari"] / TempData["Hata"]) *@
+            @if (TempData["Basari"] is string basari)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @basari
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["Hata"] is string hata)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @hata
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
             @RenderBody()
         </main>
     </div>

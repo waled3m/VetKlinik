@@ -1,0 +1,23 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmeti Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Hizmeti Düzenle</h2>
+
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
+            @* Hangi kaydın düzenlendiğini sunucuya bildirmek için gizli alan *@
+            <input type="hidden" asp-for="Id" />
+            <partial name="_HizmetFormu" model="Model" />
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

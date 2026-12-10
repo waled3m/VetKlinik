@@ -1,0 +1,54 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetlerimiz";
+    // Düzenle / Sil / Yeni butonlarını sadece admin görür.
+    var adminMi = User.IsInRole(Roller.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Hizmetlerimiz</h2>
+    @if (adminMi)
+    {
+        <a asp-action="Ekle" class="btn btn-primary">+ Yeni Hizmet</a>
+    }
+</div>
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz hizmet eklenmemiş.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>@Html.DisplayNameFor(m => m[0].Ad)</th>
+                <th>@Html.DisplayNameFor(m => m[0].Aciklama)</th>
+                <th class="text-end">@Html.DisplayNameFor(m => m[0].SureDakika)</th>
+                <th class="text-end">@Html.DisplayNameFor(m => m[0].Ucret)</th>
+                @if (adminMi)
+                {
+                    <th class="text-end">İşlemler</th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var hizmet in Model)
+            {
+                <tr>
+                    <td>@hizmet.Ad</td>
+                    <td class="text-muted">@hizmet.Aciklama</td>
+                    <td class="text-end">@hizmet.SureDakika</td>
+                    <td class="text-end">@hizmet.Ucret.ToString("N2") ₺</td>
+                    @if (adminMi)
+                    {
+                        <td class="text-end">
+                            <a asp-action="Duzenle" asp-route-id="@hizmet.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                            <a asp-action="Sil" asp-route-id="@hizmet.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}

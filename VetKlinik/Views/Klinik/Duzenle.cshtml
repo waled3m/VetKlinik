@@ -1,0 +1,52 @@
+@model Klinik
+@{
+    ViewData["Title"] = "Klinik Bilgilerini Düzenle";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Klinik Bilgilerini Düzenle</h2>
+
+        <form asp-action="Duzenle" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Adres" class="form-label"></label>
+                <input asp-for="Adres" class="form-control" />
+                <span asp-validation-for="Adres" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Telefon" class="form-label"></label>
+                <input asp-for="Telefon" class="form-control" />
+                <span asp-validation-for="Telefon" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="AcilisSaati" class="form-label"></label>
+                    <input asp-for="AcilisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                    <span asp-validation-for="AcilisSaati" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="KapanisSaati" class="form-label"></label>
+                    <input asp-for="KapanisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                    <span asp-validation-for="KapanisSaati" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

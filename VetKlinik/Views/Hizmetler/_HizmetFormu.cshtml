@@ -1,0 +1,29 @@
+@model Hizmet
+@* Ekle ve Düzenle sayfaları aynı form alanlarını kullanır; tekrar yazmamak için partial view. *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" />
+    <span asp-validation-for="Ad" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Aciklama" class="form-label"></label>
+    <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
+    <span asp-validation-for="Aciklama" class="text-danger"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="SureDakika" class="form-label"></label>
+        <input asp-for="SureDakika" class="form-control" min="5" max="480" />
+        <span asp-validation-for="SureDakika" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ucret" class="form-label"></label>
+        <input asp-for="Ucret" type="number" class="form-control" step="0.01" min="0" />
+        <span asp-validation-for="Ucret" class="text-danger"></span>
+    </div>
+</div>

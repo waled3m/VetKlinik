@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
@@ -39,6 +41,22 @@ builder.Services.ConfigureApplicationCookie(options =>
 
 builder.Services.AddControllersWithViews();
 
+// Uygulama dili/kültürü: Türkçe (tr-TR). Bilgisayarın Windows dili ne olursa olsun aynı çalışsın diye sabitliyoruz.
+// Tek değişiklik: ondalık ayırıcı nokta (.). Çünkü tarayıcının sayı kutusu (input type="number")
+// ücreti her zaman "1500.50" diye gönderir; Türkçe kültürde nokta binlik ayırıcı olduğundan
+// bu değer 150050 olarak okunurdu.
+var uygulamaKulturu = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+uygulamaKulturu.NumberFormat.NumberDecimalSeparator = ".";
+uygulamaKulturu.NumberFormat.NumberGroupSeparator = ",";
+uygulamaKulturu.NumberFormat.CurrencyDecimalSeparator = ".";
+uygulamaKulturu.NumberFormat.CurrencyGroupSeparator = ",";
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(uygulamaKulturu);
+    options.SupportedCultures = new[] { uygulamaKulturu };
+    options.SupportedUICultures = new[] { uygulamaKulturu };
+});
+
 var app = builder.Build();
 
 // Uygulama açılırken:
@@ -60,6 +78,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Her istekte yukarıdaki Türkçe kültürü uygula (formdan gelen sayıları okuma ve tarih/sayı gösterme).
+app.UseRequestLocalization();
 app.UseRouting();
 
 // Sıra önemli: önce "kim olduğun" (Authentication), sonra "neye yetkin var" (Authorization).

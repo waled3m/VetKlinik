@@ -1,0 +1,21 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Yeni Hizmet";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Yeni Hizmet</h2>
+
+        <form asp-action="Ekle" method="post">
+            <partial name="_HizmetFormu" model="Model" />
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -4,4 +4,26 @@
 
 <h2>Admin Paneli</h2>
 <p>Hoş geldiniz. Bu sayfayı sadece <strong>Admin</strong> rolündeki kullanıcılar görebilir.</p>
-<p class="text-muted">Hizmet, veteriner ve randevu yönetimi sonraki adımlarda buraya eklenecek.</p>
+
+<div class="row g-3 mt-2">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Hizmetler</h5>
+                <p class="card-text text-muted">Muayene, aşı gibi hizmetleri, sürelerini ve ücretlerini yönetin.</p>
+                <a asp-controller="Hizmetler" asp-action="Index" class="btn btn-primary">Hizmetleri Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Klinik Bilgileri</h5>
+                <p class="card-text text-muted">Klinik adı, adresi, telefonu ve çalışma saatleri.</p>
+                <a asp-controller="Klinik" asp-action="Index" class="btn btn-primary">Klinik Bilgileri</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted mt-4">Veteriner ve randevu yönetimi sonraki adımlarda buraya eklenecek.</p>
