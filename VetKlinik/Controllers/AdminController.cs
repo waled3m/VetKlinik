@@ -5,7 +5,7 @@ using VetKlinik.Models;
 namespace VetKlinik.Controllers;
 
 // Admin paneli. [Authorize(Roles = ...)] sayesinde bu controller'daki her sayfaya
-// sadece Admin rolündeki kullanıcı girebilir. Hizmet/veteriner yönetimi sonraki adımlarda buraya eklenecek.
+// sadece Admin rolündeki kullanıcı girebilir. Panel; hizmet, veteriner ve klinik yönetimi sayfalarına bağlantı verir.
 [Authorize(Roles = Roller.Admin)]
 public class AdminController : Controller
 {

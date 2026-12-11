@@ -1,0 +1,61 @@
+@model VetKlinik.Models.ViewModels.VeterinerFormViewModel
+@* Ekle ve Düzenle sayfaları aynı form alanlarını kullanır; tekrar yazmamak için partial view. *@
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Soyad" class="form-label"></label>
+        <input asp-for="Soyad" class="form-control" />
+        <span asp-validation-for="Soyad" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Telefon" class="form-label"></label>
+    <input asp-for="Telefon" class="form-control" placeholder="05xx xxx xx xx" />
+    <span asp-validation-for="Telefon" class="text-danger"></span>
+</div>
+
+@*
+    Onay kutuları: hepsinin "name" değeri aynı (SeciliUzmanlikIdleri), "value" değeri kaydın Id'si.
+    Form gönderilince sadece işaretli kutuların değerleri gelir ve List<int> özelliğine dolar.
+    checked="@(true/false)": Razor, değer true ise checked yazar, false ise hiç yazmaz.
+*@
+<div class="mb-3">
+    <label class="form-label d-block">@Html.DisplayNameFor(m => m.SeciliUzmanlikIdleri)</label>
+    @foreach (var uzmanlik in Model.TumUzmanliklar)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" id="uzmanlik-@uzmanlik.Id"
+                   name="@Html.NameFor(m => m.SeciliUzmanlikIdleri)" value="@uzmanlik.Id"
+                   checked="@Model.SeciliUzmanlikIdleri.Contains(uzmanlik.Id)" />
+            <label class="form-check-label" for="uzmanlik-@uzmanlik.Id">@uzmanlik.Ad</label>
+        </div>
+    }
+</div>
+
+<div class="mb-3">
+    <label class="form-label d-block">@Html.DisplayNameFor(m => m.SeciliHizmetIdleri)</label>
+    <div class="row row-cols-1 row-cols-sm-2">
+        @foreach (var hizmet in Model.TumHizmetler)
+        {
+            <div class="col">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="hizmet-@hizmet.Id"
+                           name="@Html.NameFor(m => m.SeciliHizmetIdleri)" value="@hizmet.Id"
+                           checked="@Model.SeciliHizmetIdleri.Contains(hizmet.Id)" />
+                    <label class="form-check-label" for="hizmet-@hizmet.Id">
+                        @hizmet.Ad <span class="text-muted small">(@hizmet.SureDakika dk)</span>
+                    </label>
+                </div>
+            </div>
+        }
+    </div>
+    <span asp-validation-for="SeciliHizmetIdleri" class="text-danger"></span>
+</div>

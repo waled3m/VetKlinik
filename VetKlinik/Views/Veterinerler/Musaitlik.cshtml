@@ -1,0 +1,97 @@
+@model VetKlinik.Models.ViewModels.MusaitlikViewModel
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+            <h2 class="mb-0">Çalışma Saatleri</h2>
+            <a asp-action="Index" class="btn btn-outline-secondary">Veterinerlere Dön</a>
+        </div>
+        <p class="text-muted">
+            <strong>@Model.VeterinerAdSoyad</strong>,
+            klinik çalışma saatleri: @Model.KlinikAcilis.ToString("HH:mm") - @Model.KlinikKapanis.ToString("HH:mm")
+        </p>
+
+        @if (Model.Saatler.Count == 0)
+        {
+            <div class="alert alert-info">
+                Bu veteriner için henüz çalışma saati eklenmemiş. Çalışma saati olmayan veterinere randevu alınamaz.
+            </div>
+        }
+        else
+        {
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr>
+                        <th>Gün</th>
+                        <th>Başlangıç</th>
+                        <th>Bitiş</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var saat in Model.Saatler)
+                    {
+                        <tr>
+                            <td>@Gunler.TurkceAd(saat.Gun)</td>
+                            <td>@saat.BaslangicSaati.ToString("HH:mm")</td>
+                            <td>@saat.BitisSaati.ToString("HH:mm")</td>
+                            <td class="text-end">
+                                @* Silme veritabanını değiştirdiği için link (GET) değil, form (POST) ile yapılır. *@
+                                <form asp-action="MusaitlikSil" asp-route-id="@saat.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <div class="card mt-4">
+            <div class="card-body">
+                <h5 class="card-title">Yeni Çalışma Aralığı</h5>
+                <p class="text-muted small">Aynı saatleri birden fazla güne eklemek için birkaç gün seçebilirsiniz.</p>
+
+                <form asp-action="Musaitlik" asp-route-id="@Model.VeterinerId" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">@Html.DisplayNameFor(m => m.SeciliGunler)</label>
+                        @foreach (var gun in Gunler.HaftaSirasi)
+                        {
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="gun-@gun"
+                                       name="@Html.NameFor(m => m.SeciliGunler)" value="@gun"
+                                       checked="@Model.SeciliGunler.Contains(gun)" />
+                                <label class="form-check-label" for="gun-@gun">@Gunler.TurkceAd(gun)</label>
+                            </div>
+                        }
+                        <div><span asp-validation-for="SeciliGunler" class="text-danger"></span></div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="BaslangicSaati" class="form-label"></label>
+                            <input asp-for="BaslangicSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                            <span asp-validation-for="BaslangicSaati" class="text-danger"></span>
+                        </div>
+                        <div class="col-sm-6 mb-3">
+                            <label asp-for="BitisSaati" class="form-label"></label>
+                            <input asp-for="BitisSaati" type="time" asp-format="{0:HH:mm}" class="form-control" />
+                            <span asp-validation-for="BitisSaati" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

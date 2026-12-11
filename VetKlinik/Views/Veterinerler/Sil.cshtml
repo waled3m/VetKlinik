@@ -1,0 +1,44 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veterineri Sil";
+    var randevuSayisi = (int)ViewBag.RandevuSayisi;
+    var uzmanliklar = Model.UzmanlikAlanlari.OrderBy(u => u.Ad).Select(u => u.Ad).ToList();
+    var hizmetler = Model.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad).ToList();
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Veterineri Sil</h2>
+
+        <dl class="row">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.AdSoyad)</dt>
+            <dd class="col-sm-8">@Model.AdSoyad</dd>
+            <dt class="col-sm-4">Telefon</dt>
+            <dd class="col-sm-8">@(Model.Telefon ?? "-")</dd>
+            <dt class="col-sm-4">Uzmanlık Alanları</dt>
+            <dd class="col-sm-8">@(uzmanliklar.Count == 0 ? "-" : string.Join(", ", uzmanliklar))</dd>
+            <dt class="col-sm-4">Hizmetler</dt>
+            <dd class="col-sm-8">@(hizmetler.Count == 0 ? "-" : string.Join(", ", hizmetler))</dd>
+            <dt class="col-sm-4">Çalışma Aralığı</dt>
+            <dd class="col-sm-8">@Model.MusaitlikSaatleri.Count adet</dd>
+        </dl>
+
+        @if (randevuSayisi > 0)
+        {
+            <div class="alert alert-warning">
+                Bu veterinere ait <strong>@randevuSayisi</strong> randevu var. Geçmiş kayıtlar korunduğu için bu veteriner silinemez.
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Geri Dön</a>
+        }
+        else
+        {
+            <div class="alert alert-danger">
+                Bu veterineri silmek istediğinize emin misiniz? Çalışma saatleri de silinecek. Bu işlem geri alınamaz.
+            </div>
+            <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-danger">Evet, Sil</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </form>
+        }
+    </div>
+</div>
