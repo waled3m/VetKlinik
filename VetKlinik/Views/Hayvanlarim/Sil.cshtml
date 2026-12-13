@@ -1,0 +1,33 @@
+@model EvcilHayvan
+@using VetKlinik.Models.Enums
+@{
+    ViewData["Title"] = "Hayvanı Sil";
+    var randevuSayisi = (int)ViewBag.RandevuSayisi;
+    var asiSayisi = (int)ViewBag.AsiSayisi;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Hayvanı Sil</h2>
+
+        <dl class="row">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Ad)</dt>
+            <dd class="col-sm-8">@Model.Ad</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Tur)</dt>
+            <dd class="col-sm-8">@Model.Tur.GorunenAd()</dd>
+        </dl>
+
+        @if (randevuSayisi > 0 || asiSayisi > 0)
+        {
+            <div class="alert alert-warning">
+                Bu hayvanı silersen <strong>@asiSayisi</strong> aşı kaydı ve <strong>@randevuSayisi</strong> randevu da birlikte silinir.
+            </div>
+        }
+
+        <div class="alert alert-danger">Bu hayvanı silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</div>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, Sil</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>

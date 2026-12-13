@@ -1,0 +1,89 @@
+@model EvcilHayvan
+@using VetKlinik.Models.Enums
+@{
+    ViewData["Title"] = Model.Ad + " - Hayvan Detayı";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">@Model.Ad</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">Hayvanlarıma Dön</a>
+</div>
+
+<dl class="row mb-4">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Tur)</dt>
+    <dd class="col-sm-9">@Model.Tur.GorunenAd()</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Irk)</dt>
+    <dd class="col-sm-9">@(Model.Irk ?? "-")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
+    <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Kilo)</dt>
+    <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
+</dl>
+
+<h4 class="mb-3">Aşı Kayıtları</h4>
+
+@if (Model.AsiKayitlari.Count == 0)
+{
+    <p class="text-muted">Henüz aşı kaydı yok.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Aşı Adı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz</th>
+                <th>Not</th>
+                <th class="text-end">İşlem</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var asi in Model.AsiKayitlari)
+            {
+                <tr>
+                    <td>@asi.AsiAdi</td>
+                    <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                    <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                    <td class="text-muted">@asi.Not</td>
+                    <td class="text-end">
+                        <form asp-action="AsiSil" asp-route-id="@asi.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h5 class="card-title">Yeni Aşı Kaydı</h5>
+        <form asp-action="AsiEkle" method="post">
+            <input type="hidden" name="hayvanId" value="@Model.Id" />
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="AsiAdi">Aşı Adı</label>
+                    <input id="AsiAdi" name="AsiAdi" class="form-control" maxlength="100" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="UygulamaTarihi">Yapıldığı Tarih</label>
+                    <input id="UygulamaTarihi" name="UygulamaTarihi" type="date" class="form-control"
+                           value="@bugun.ToString("yyyy-MM-dd")" max="@bugun.ToString("yyyy-MM-dd")" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label" for="SonrakiDozTarihi">Sonraki Doz Tarihi (isteğe bağlı)</label>
+                    <input id="SonrakiDozTarihi" name="SonrakiDozTarihi" type="date" class="form-control" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="Not">Not (isteğe bağlı)</label>
+                <input id="Not" name="Not" class="form-control" maxlength="500" />
+            </div>
+            <button type="submit" class="btn btn-primary">Aşıyı Kaydet</button>
+        </form>
+    </div>
+</div>
