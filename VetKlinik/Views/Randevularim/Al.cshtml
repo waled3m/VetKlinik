@@ -59,8 +59,11 @@
 
             <div class="mb-3">
                 <label asp-for="BaslangicZamani" class="form-label"></label>
+                @* Not: burada "step" özelliği KULLANILMAZ. jQuery Validation, datetime-local kutusunda step'i desteklemez,
+                   hata verir ve formun tarayıcıdaki doğrulaması tamamen durur.
+                   data-msg-min: "min" kuralının hata mesajı (yazılmazsa İngilizce varsayılan mesaj çıkar). *@
                 <input asp-for="BaslangicZamani" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"
-                       class="form-control" min="@simdi" step="300" />
+                       class="form-control" min="@simdi" data-msg-min="Geçmiş bir saat seçilemez." />
                 <span asp-validation-for="BaslangicZamani" class="text-danger"></span>
                 <div class="form-text">Randevu, veterinerin çalışma saatleri içinde başlayıp bitmelidir.</div>
             </div>
