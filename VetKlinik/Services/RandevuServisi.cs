@@ -1,0 +1,194 @@
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+using VetKlinik.Models;
+using VetKlinik.Models.Enums;
+
+namespace VetKlinik.Services;
+
+// IRandevuServisi'nin EF Core ile çalışan gerçek hali.
+// Program.cs'te AddScoped ile kaydedilir; her HTTP isteğinde yeni bir örnek oluşur
+// ve o isteğin AppDbContext'ini kullanır.
+public class RandevuServisi : IRandevuServisi
+{
+    // Sadece bu durumdaki randevular saati "dolu" sayar. İptal edilen / reddedilen randevunun saati tekrar boşalır.
+    private static readonly RandevuDurumu[] AktifDurumlar = { RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi };
+
+    // Aynı anda iki kişi aynı saate randevu almaya çalışırsa ikisi de "boş" görüp kaydedebilirdi.
+    // Bu kilit, randevu oluşturma işlemini sırayla (birer birer) yaptırır. Tek sunucu için yeterli.
+    private static readonly SemaphoreSlim OlusturmaKilidi = new(1, 1);
+
+    private readonly AppDbContext _db;
+
+    public RandevuServisi(AppDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<IslemSonucu<Randevu>> OlusturAsync(string sahipId, RandevuTalebi talep)
+    {
+        // Saniye ve salise kısmını at: 10:30:45 -> 10:30:00
+        var baslangic = new DateTime(talep.BaslangicZamani.Year, talep.BaslangicZamani.Month, talep.BaslangicZamani.Day,
+                                     talep.BaslangicZamani.Hour, talep.BaslangicZamani.Minute, 0);
+
+        // Kural 1: geçmişe randevu alınamaz.
+        if (baslangic <= DateTime.Now)
+        {
+            return IslemSonucu<Randevu>.Hatali("Geçmiş bir saate randevu alınamaz.");
+        }
+
+        // Kural 2: hayvan, randevuyu alan kişiye ait olmalı.
+        var hayvan = await _db.EvcilHayvanlar
+            .AsNoTracking()
+            .FirstOrDefaultAsync(e => e.Id == talep.EvcilHayvanId && e.SahipId == sahipId);
+        if (hayvan is null)
+        {
+            return IslemSonucu<Randevu>.Hatali("Seçilen hayvan bulunamadı.");
+        }
+
+        // Kural 3: veteriner var olmalı ve seçilen hizmeti veriyor olmalı.
+        var veteriner = await _db.Veterinerler
+            .AsNoTracking()
+            .Include(v => v.Hizmetler)
+            .Include(v => v.MusaitlikSaatleri)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(v => v.Id == talep.VeterinerId);
+        if (veteriner is null)
+        {
+            return IslemSonucu<Randevu>.Hatali("Seçilen veteriner bulunamadı.");
+        }
+
+        var hizmet = veteriner.Hizmetler.FirstOrDefault(h => h.Id == talep.HizmetId);
+        if (hizmet is null)
+        {
+            return IslemSonucu<Randevu>.Hatali($"{veteriner.AdSoyad} seçilen hizmeti vermiyor.");
+        }
+
+        // Randevunun bitişi hizmetin süresine göre hesaplanır. Örn: 10:00 + 45 dk = 10:45
+        var bitis = baslangic.AddMinutes(hizmet.SureDakika);
+
+        // Kural 4: randevu, veterinerin o günkü çalışma aralıklarından birinin TAMAMEN içinde olmalı.
+        // Örn: çalışma 09:00-12:00 ise 11:30'a 45 dakikalık randevu alınamaz (12:15'te biter).
+        if (bitis.Date != baslangic.Date || !CalismaSaatineUyuyor(veteriner, baslangic, bitis))
+        {
+            return IslemSonucu<Randevu>.Hatali(
+                $"{veteriner.AdSoyad}, {baslangic:dd.MM.yyyy} {Gunler.TurkceAd(baslangic.DayOfWeek)} " +
+                $"{baslangic:HH:mm}-{bitis:HH:mm} arasında çalışmıyor. Lütfen çalışma saatleri içinde bir saat seçin.");
+        }
+
+        await OlusturmaKilidi.WaitAsync();
+        try
+        {
+            // Kural 5: veterinerin o saatte başka aktif randevusu olmamalı.
+            var veterinerinRandevulari = await GunlukAktifRandevular(baslangic.Date, r => r.VeterinerId == veteriner.Id);
+            var veterinerCakisma = veterinerinRandevulari.FirstOrDefault(r => Cakisiyor(r, baslangic, bitis));
+            if (veterinerCakisma is not null)
+            {
+                return IslemSonucu<Randevu>.Hatali(
+                    $"{veteriner.AdSoyad} {veterinerCakisma.BaslangicZamani:HH:mm}-{veterinerCakisma.BitisZamani:HH:mm} " +
+                    "arasında dolu. Lütfen başka bir saat seçin.");
+            }
+
+            // Kural 6: aynı hayvanın aynı saatte başka bir randevusu olmamalı (başka veterinerde bile).
+            var hayvaninRandevulari = await GunlukAktifRandevular(baslangic.Date, r => r.EvcilHayvanId == hayvan.Id);
+            if (hayvaninRandevulari.Any(r => Cakisiyor(r, baslangic, bitis)))
+            {
+                return IslemSonucu<Randevu>.Hatali($"{hayvan.Ad} için bu saatlerde zaten bir randevu var.");
+            }
+
+            // Bütün kurallar geçti: randevuyu oluştur.
+            // Süre ve ücret hizmetten KOPYALANIR (hizmet fiyatı sonradan değişirse eski randevu etkilenmez).
+            var randevu = new Randevu
+            {
+                EvcilHayvanId = hayvan.Id,
+                VeterinerId = veteriner.Id,
+                HizmetId = hizmet.Id,
+                BaslangicZamani = baslangic,
+                SureDakika = hizmet.SureDakika,
+                Ucret = hizmet.Ucret,
+                Durum = RandevuDurumu.Bekliyor,
+                OlusturmaTarihi = DateTime.Now
+            };
+
+            _db.Randevular.Add(randevu);
+            await _db.SaveChangesAsync();
+            return IslemSonucu<Randevu>.Tamam(randevu);
+        }
+        finally
+        {
+            // Hata olsa bile kilidi mutlaka bırak, yoksa sonraki herkes sonsuza kadar bekler.
+            OlusturmaKilidi.Release();
+        }
+    }
+
+    public async Task<List<Randevu>> SahibinRandevulariAsync(string sahipId)
+    {
+        return await _db.Randevular
+            .AsNoTracking()
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .Where(r => r.EvcilHayvan!.SahipId == sahipId)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();
+    }
+
+    public async Task<IslemSonucu> IptalEtAsync(int randevuId, string sahipId)
+    {
+        // Randevu, iptal eden kişinin hayvanına ait olmalı.
+        var randevu = await _db.Randevular
+            .FirstOrDefaultAsync(r => r.Id == randevuId && r.EvcilHayvan!.SahipId == sahipId);
+        if (randevu is null)
+        {
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+        }
+
+        if (!AktifDurumlar.Contains(randevu.Durum))
+        {
+            return IslemSonucu.Hatali($"Bu randevu zaten \"{randevu.Durum.GorunenAd()}\" durumunda, iptal edilemez.");
+        }
+
+        if (randevu.BaslangicZamani <= DateTime.Now)
+        {
+            return IslemSonucu.Hatali("Saati geçmiş bir randevu iptal edilemez.");
+        }
+
+        // Kayıt silinmez, durumu değişir: geçmişte ne olduğu görülebilsin.
+        randevu.Durum = RandevuDurumu.IptalEdildi;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    // Veterinerin randevu gününe ait çalışma aralıklarından biri, randevuyu baştan sona kapsıyor mu?
+    private static bool CalismaSaatineUyuyor(Veteriner veteriner, DateTime baslangic, DateTime bitis)
+    {
+        var baslangicSaati = TimeOnly.FromDateTime(baslangic);
+        var bitisSaati = TimeOnly.FromDateTime(bitis);
+
+        return veteriner.MusaitlikSaatleri.Any(m =>
+            m.Gun == baslangic.DayOfWeek &&
+            m.BaslangicSaati <= baslangicSaati &&
+            bitisSaati <= m.BitisSaati);
+    }
+
+    // Verilen günün (00:00 - ertesi gün 00:00) aktif randevuları, ek bir filtreyle (veteriner veya hayvan).
+    // Çakışma hesabı C# tarafında yapılır; veritabanından sadece o günün birkaç randevusu gelir.
+    private async Task<List<Randevu>> GunlukAktifRandevular(DateTime gun,
+        System.Linq.Expressions.Expression<Func<Randevu, bool>> filtre)
+    {
+        var ertesiGun = gun.AddDays(1);
+        return await _db.Randevular
+            .AsNoTracking()
+            .Where(filtre)
+            .Where(r => r.BaslangicZamani >= gun && r.BaslangicZamani < ertesiGun)
+            .Where(r => AktifDurumlar.Contains(r.Durum))
+            .ToListAsync();
+    }
+
+    // İki zaman aralığı çakışıyor mu?
+    // [A başlangıç, A bitiş) ile [B başlangıç, B bitiş): A, B bitmeden başlar VE B, A bitmeden başlarsa çakışır.
+    // Örn: 10:00-10:30 ile 10:30-11:00 ÇAKIŞMAZ (biri bittiği an diğeri başlar).
+    private static bool Cakisiyor(Randevu mevcut, DateTime baslangic, DateTime bitis)
+    {
+        return mevcut.BaslangicZamani < bitis && baslangic < mevcut.BitisZamani;
+    }
+}

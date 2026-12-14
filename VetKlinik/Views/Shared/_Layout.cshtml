@@ -29,11 +29,14 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
                         </li>
-                        @* Hayvanlarım bağlantısı sadece hayvan sahibi (Uye) rolündeki kullanıcıya görünür *@
+                        @* Hayvanlarım ve Randevularım bağlantıları sadece hayvan sahibi (Uye) rolündeki kullanıcıya görünür *@
                         @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
                                 <a class="nav-link text-dark" asp-controller="Hayvanlarim" asp-action="Index">Hayvanlarım</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Randevularim" asp-action="Index">Randevularım</a>
                             </li>
                         }
                         @* Admin Paneli bağlantısı sadece Admin rolündeki kullanıcıya görünür *@

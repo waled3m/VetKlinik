@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,10 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddControllersWithViews();
+
+// Randevu iş kuralları servisi. Scoped: her HTTP isteği için bir örnek (AppDbContext gibi).
+// Controller'lar IRandevuServisi ister, ASP.NET Core onlara RandevuServisi verir.
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 // Uygulama dili/kültürü: Türkçe (tr-TR). Bilgisayarın Windows dili ne olursa olsun aynı çalışsın diye sabitliyoruz.
 // Tek değişiklik: ondalık ayırıcı nokta (.). Çünkü tarayıcının sayı kutusu (input type="number")

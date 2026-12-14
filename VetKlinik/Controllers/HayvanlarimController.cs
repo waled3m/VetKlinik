@@ -65,6 +65,7 @@ public class HayvanlarimController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Ekle([Bind("Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan)
     {
+        SahipAlaniniDogrulamadanCikar();
         DogumTarihiKontrolu(hayvan);
 
         if (!ModelState.IsValid)
@@ -103,6 +104,7 @@ public class HayvanlarimController : Controller
             return BadRequest();
         }
 
+        SahipAlaniniDogrulamadanCikar();
         DogumTarihiKontrolu(hayvan);
 
         if (!ModelState.IsValid)
@@ -225,6 +227,14 @@ public class HayvanlarimController : Controller
     }
 
     private static DateOnly BugunTarihi() => DateOnly.FromDateTime(DateTime.Today);
+
+    // SahipId formdan gelmez ([Bind] listesinde yok, sahibi sunucu belirler) ama modelde zorunlu alan.
+    // Boş geldiği için ModelState.IsValid her zaman false olurdu ve hayvan hiç kaydedilmezdi
+    // (hata, formda bu alan olmadığı için ekranda da görünmüyordu). Bu alanın doğrulamasını yok sayıyoruz.
+    private void SahipAlaniniDogrulamadanCikar()
+    {
+        ModelState.Remove(nameof(EvcilHayvan.SahipId));
+    }
 
     // Doğum tarihi bugünden sonra olamaz.
     private void DogumTarihiKontrolu(EvcilHayvan hayvan)

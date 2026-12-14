@@ -7,7 +7,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">@Model.Ad</h2>
-    <a asp-action="Index" class="btn btn-outline-secondary">Hayvanlarıma Dön</a>
+    <div>
+        @* Randevu sayfası bu hayvan seçili olarak açılır *@
+        <a asp-controller="Randevularim" asp-action="Al" asp-route-hayvanId="@Model.Id" class="btn btn-primary">Randevu Al</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">Hayvanlarıma Dön</a>
+    </div>
 </div>
 
 <dl class="row mb-4">

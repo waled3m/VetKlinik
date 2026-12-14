@@ -1,0 +1,106 @@
+@model VetKlinik.Models.ViewModels.RandevuAlViewModel
+@using VetKlinik.Models.Enums
+@{
+    ViewData["Title"] = "Randevu Al";
+    // Tarih kutusunda geçmiş günler seçilemesin diye en küçük değer: şu an.
+    var simdi = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <h2 class="mb-4">Randevu Al</h2>
+
+        <form asp-action="Al" method="post">
+            @* Servisten gelen hata mesajları (çakışma, çalışma saati dışı ...) burada görünür *@
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                <select asp-for="EvcilHayvanId" class="form-select">
+                    <option value="0">-- Hayvan seçin --</option>
+                    @foreach (var hayvan in Model.Hayvanlar)
+                    {
+                        <option value="@hayvan.Id" selected="@(hayvan.Id == Model.EvcilHayvanId)">@hayvan.Ad (@hayvan.Tur.GorunenAd())</option>
+                    }
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="VeterinerId" class="form-label"></label>
+                <select asp-for="VeterinerId" class="form-select" id="veterinerSecimi">
+                    <option value="0">-- Veteriner seçin --</option>
+                    @foreach (var veteriner in Model.Veterinerler)
+                    {
+                        // data-* özellikleri: aşağıdaki JavaScript'in okuyacağı bilgiler (verdiği hizmetler, çalışma saatleri).
+                        var hizmetIdleri = string.Join(",", veteriner.Hizmetler.Select(h => h.Id));
+                        var saatler = string.Join(" | ", veteriner.MusaitlikSaatleri
+                            .OrderBy(s => Gunler.Sira(s.Gun)).ThenBy(s => s.BaslangicSaati)
+                            .Select(s => $"{Gunler.TurkceAd(s.Gun)} {s.BaslangicSaati:HH:mm}-{s.BitisSaati:HH:mm}"));
+                        <option value="@veteriner.Id" data-hizmetler="@hizmetIdleri" data-saatler="@saatler"
+                                selected="@(veteriner.Id == Model.VeterinerId)">@veteriner.AdSoyad</option>
+                    }
+                </select>
+                <span asp-validation-for="VeterinerId" class="text-danger"></span>
+                <div id="calismaSaatleri" class="form-text"></div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HizmetId" class="form-label"></label>
+                <select asp-for="HizmetId" class="form-select" id="hizmetSecimi">
+                    <option value="0">-- Hizmet seçin --</option>
+                    @foreach (var hizmet in Model.Hizmetler)
+                    {
+                        <option value="@hizmet.Id" selected="@(hizmet.Id == Model.HizmetId)">@hizmet.Ad (@hizmet.SureDakika dk, @hizmet.Ucret.ToString("N2") ₺)</option>
+                    }
+                </select>
+                <span asp-validation-for="HizmetId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="BaslangicZamani" class="form-label"></label>
+                <input asp-for="BaslangicZamani" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}"
+                       class="form-control" min="@simdi" step="300" />
+                <span asp-validation-for="BaslangicZamani" class="text-danger"></span>
+                <div class="form-text">Randevu, veterinerin çalışma saatleri içinde başlayıp bitmelidir.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevu Al</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Veteriner seçilince:
+        // 1) sadece o veterinerin verdiği hizmetler seçilebilsin,
+        // 2) veterinerin çalışma saatleri kutunun altında yazsın.
+        // Not: Bu sadece kolaylık içindir; asıl kontrolü sunucudaki RandevuServisi yapar.
+        const veterinerSecimi = document.getElementById('veterinerSecimi');
+        const hizmetSecimi = document.getElementById('hizmetSecimi');
+        const calismaSaatleri = document.getElementById('calismaSaatleri');
+
+        function veterinerDegisti() {
+            const secili = veterinerSecimi.selectedOptions[0];
+            const hizmetler = (secili.dataset.hizmetler || '').split(',');
+            const veterinerSeciliMi = veterinerSecimi.value !== '0';
+
+            for (const secenek of hizmetSecimi.options) {
+                if (secenek.value === '0') continue;
+                secenek.hidden = veterinerSeciliMi && !hizmetler.includes(secenek.value);
+            }
+
+            // Seçili hizmet bu veterinerde yoksa seçimi sıfırla.
+            if (hizmetSecimi.selectedOptions[0].hidden) {
+                hizmetSecimi.value = '0';
+            }
+
+            calismaSaatleri.textContent = veterinerSeciliMi ? 'Çalışma saatleri: ' + secili.dataset.saatler : '';
+        }
+
+        veterinerSecimi.addEventListener('change', veterinerDegisti);
+        veterinerDegisti(); // sayfa açılırken (hata sonrası tekrar gösterilince) de çalışsın
+    </script>
+}
