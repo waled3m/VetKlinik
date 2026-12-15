@@ -1,3 +1,25 @@
+/* ---------- VetKlinik renkleri ----------
+   Ana renk: lacivert, vurgu rengi: turuncu.
+   Renkleri tek yerde değişken (CSS custom property) olarak tutuyoruz;
+   renk değiştirmek istenirse sadece bu bloğu düzenlemek yeterli. */
+:root {
+  --vk-lacivert: #1e3a8a;
+  --vk-lacivert-koyu: #172f70;   /* butonun üzerine gelince (hover) */
+  --vk-lacivert-rgb: 30, 58, 138;
+  --vk-turuncu: #c2410c;
+  --vk-turuncu-koyu: #9a3412;
+
+  /* Bootstrap'in kendi değişkenleri: bağlantılar (a), .text-bg-primary, .bg-primary, .text-primary
+     bunları kullanır. Bootstrap'in hazır mavisi (#0d6efd) yerine laciverti veriyoruz. */
+  --bs-primary: #1e3a8a;
+  --bs-primary-rgb: 30, 58, 138;
+  --bs-link-color: #1e3a8a;
+  --bs-link-color-rgb: 30, 58, 138;
+  --bs-link-hover-color: #172f70;
+  --bs-link-hover-color-rgb: 23, 47, 112;
+  --bs-focus-ring-color: rgba(30, 58, 138, 0.25);
+}
+
 html {
   font-size: 14px;
 }
@@ -8,8 +30,70 @@ html {
   }
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* Odaklanınca (tıklayınca / Tab ile gelince) çıkan çerçeve: beyaz ince halka + lacivert halka */
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-select:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(var(--vk-lacivert-rgb), 0.5);
+}
+
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: #8fa3d6;
+}
+
+/* İşaretli onay kutusu (ör. veterinerin uzmanlık / hizmet seçimi) */
+.form-check-input:checked {
+  background-color: var(--vk-lacivert);
+  border-color: var(--vk-lacivert);
+}
+
+/* Bootstrap butonları kendi renklerini --bs-btn-* değişkenlerinden alır;
+   bunları değiştirince .btn-primary ve .btn-outline-primary kullanan her buton lacivert olur. */
+.btn-primary {
+  --bs-btn-bg: var(--vk-lacivert);
+  --bs-btn-border-color: var(--vk-lacivert);
+  --bs-btn-hover-bg: var(--vk-lacivert-koyu);
+  --bs-btn-hover-border-color: var(--vk-lacivert-koyu);
+  --bs-btn-active-bg: var(--vk-lacivert-koyu);
+  --bs-btn-active-border-color: var(--vk-lacivert-koyu);
+  --bs-btn-disabled-bg: var(--vk-lacivert);
+  --bs-btn-disabled-border-color: var(--vk-lacivert);
+  --bs-btn-focus-shadow-rgb: 30, 58, 138;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--vk-lacivert);
+  --bs-btn-border-color: var(--vk-lacivert);
+  --bs-btn-hover-bg: var(--vk-lacivert);
+  --bs-btn-hover-border-color: var(--vk-lacivert);
+  --bs-btn-active-bg: var(--vk-lacivert);
+  --bs-btn-active-border-color: var(--vk-lacivert);
+  --bs-btn-disabled-color: var(--vk-lacivert);
+  --bs-btn-disabled-border-color: var(--vk-lacivert);
+  --bs-btn-focus-shadow-rgb: 30, 58, 138;
+}
+
+/* Kendi buton sınıfımız: turuncu vurgu. Sitenin en önemli işlemi (Randevu Al) için kullanılır. */
+.btn-vurgu {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--vk-turuncu);
+  --bs-btn-border-color: var(--vk-turuncu);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--vk-turuncu-koyu);
+  --bs-btn-hover-border-color: var(--vk-turuncu-koyu);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--vk-turuncu-koyu);
+  --bs-btn-active-border-color: var(--vk-turuncu-koyu);
+  --bs-btn-focus-shadow-rgb: 194, 65, 12;
+}
+
+/* Üst menü: lacivert zemin, beyaz yazı.
+   (_Layout'ta "navbar-dark" ile birlikte kullanılır; o sınıf menü düğmesinin ikonunu beyaz yapar.) */
+.navbar-vetklinik {
+  background-color: var(--vk-lacivert);
+  --bs-navbar-color: rgba(255, 255, 255, 0.85);
+  --bs-navbar-hover-color: #fff;
+  --bs-navbar-active-color: #fff;
+  --bs-navbar-brand-color: #fff;
+  --bs-navbar-brand-hover-color: #fff;
 }
 
 html {

@@ -8,21 +8,21 @@
     {
         var kullanici = await KullaniciYoneticisi.GetUserAsync(User);
         <li class="nav-item">
-            <span class="nav-link text-dark">Merhaba, @kullanici?.AdSoyad</span>
+            <span class="nav-link">Merhaba, @kullanici?.AdSoyad</span>
         </li>
         <li class="nav-item">
             <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
-                <button type="submit" class="nav-link btn btn-link text-dark">Çıkış</button>
+                <button type="submit" class="nav-link btn btn-link">Çıkış</button>
             </form>
         </li>
     }
     else
     {
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Giris">Giriş</a>
+            <a class="nav-link" asp-controller="Hesap" asp-action="Giris">Giriş</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+            <a class="nav-link" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
         </li>
     }
 </ul>
