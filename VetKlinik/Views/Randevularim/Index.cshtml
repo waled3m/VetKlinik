@@ -31,15 +31,6 @@ else
         <tbody>
             @foreach (var randevu in Model)
             {
-                // Durumun rengi (Bootstrap rozet sınıfı)
-                var rozet = randevu.Durum switch
-                {
-                    RandevuDurumu.Bekliyor => "text-bg-warning",
-                    RandevuDurumu.Onaylandi => "text-bg-success",
-                    RandevuDurumu.Tamamlandi => "text-bg-primary",
-                    RandevuDurumu.Reddedildi => "text-bg-danger",
-                    _ => "text-bg-secondary"
-                };
                 // İptal sadece bekleyen/onaylanmış ve saati gelmemiş randevularda (servis de aynı kuralı kontrol eder).
                 var iptalEdilebilir = (randevu.Durum == RandevuDurumu.Bekliyor || randevu.Durum == RandevuDurumu.Onaylandi)
                                       && randevu.BaslangicZamani > simdi;
@@ -53,7 +44,8 @@ else
                     <td>@randevu.Veteriner?.AdSoyad</td>
                     <td>@randevu.Hizmet?.Ad</td>
                     <td class="text-end">@randevu.Ucret.ToString("N2") ₺</td>
-                    <td><span class="badge @rozet">@randevu.Durum.GorunenAd()</span></td>
+                    @* Durum rozeti: renkleri ortak partial view'da (Views/Shared/_DurumRozeti.cshtml) *@
+                    <td><partial name="_DurumRozeti" model="randevu.Durum" /></td>
                     <td class="text-end">
                         @if (iptalEdilebilir)
                         {
@@ -61,6 +53,12 @@ else
                                   onsubmit="return confirm('Bu randevu iptal edilsin mi?');">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
                             </form>
+                        }
+                        @* Tamamlanan randevunun muayene notu, hayvanın detay sayfasındaki "Muayene Geçmişi" bölümünde *@
+                        @if (randevu.Durum == RandevuDurumu.Tamamlandi)
+                        {
+                            <a asp-controller="Hayvanlarim" asp-action="Detay" asp-route-id="@randevu.EvcilHayvanId"
+                               asp-fragment="muayene-gecmisi" class="btn btn-sm btn-outline-primary">Muayene Notu</a>
                         }
                     </td>
                 </tr>

@@ -96,6 +96,17 @@ html {
   --bs-navbar-brand-hover-color: #fff;
 }
 
+/* Randevu listesindeki durum sekmeleri (nav-pills): seçili sekme lacivert.
+   Bootstrap bu rengi kendi CSS'inde sabit mavi (#0d6efd) olarak yazdığı için ayrıca veriyoruz. */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--vk-lacivert);
+}
+
+/* Muayene notu: veterinerin yazarken bıraktığı satır sonları ekranda da korunsun. */
+.muayene-notu {
+  white-space: pre-line;
+}
+
 html {
   position: relative;
   min-height: 100%;

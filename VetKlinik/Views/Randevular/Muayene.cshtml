@@ -1,0 +1,127 @@
+@model VetKlinik.Models.ViewModels.MuayeneViewModel
+@using VetKlinik.Models.Enums
+@{
+    var randevu = Model.Randevu;
+    var hayvan = randevu.EvcilHayvan!;
+    var sahip = hayvan.Sahip;
+    // Randevu zaten tamamlandıysa bu sayfa notu düzeltmek için açılmıştır.
+    var duzeltme = randevu.Durum == RandevuDurumu.Tamamlandi;
+    ViewData["Title"] = "Muayene - " + hayvan.Ad;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Muayene: @hayvan.Ad</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">Randevulara Dön</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Randevu</h5>
+                <dl class="row mb-0">
+                    <dt class="col-5">Tarih / Saat</dt>
+                    <dd class="col-7">
+                        @randevu.BaslangicZamani.ToString("dd.MM.yyyy") @Gunler.TurkceAd(randevu.BaslangicZamani.DayOfWeek)<br />
+                        @randevu.BaslangicZamani.ToString("HH:mm") - @randevu.BitisZamani.ToString("HH:mm")
+                    </dd>
+                    <dt class="col-5">Hizmet</dt>
+                    <dd class="col-7">@randevu.Hizmet?.Ad (@randevu.SureDakika dk)</dd>
+                    <dt class="col-5">Durum</dt>
+                    <dd class="col-7"><partial name="_DurumRozeti" model="randevu.Durum" /></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Hasta ve Sahibi</h5>
+                <dl class="row mb-0">
+                    <dt class="col-5">Türü / Irkı</dt>
+                    <dd class="col-7">@hayvan.Tur.GorunenAd() / @(hayvan.Irk ?? "-")</dd>
+                    <dt class="col-5">Doğum Tarihi</dt>
+                    <dd class="col-7">@hayvan.DogumTarihi.ToString("dd.MM.yyyy")</dd>
+                    <dt class="col-5">Kilo</dt>
+                    <dd class="col-7">@hayvan.Kilo.ToString("N2") kg</dd>
+                    <dt class="col-5">Sahibi</dt>
+                    <dd class="col-7">
+                        @sahip?.AdSoyad<br />
+                        <span class="text-muted small">@sahip?.PhoneNumber @sahip?.Email</span>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">@(duzeltme ? "Muayene Notunu Düzelt" : "Muayene Notu")</h5>
+
+        @* Servisin hata mesajı (ör. "Randevu günü gelmeden ...") form gizli olsa bile görünsün diye formun dışında *@
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        @if (randevu.MuayeneNotuYazilabilir)
+        {
+            <form asp-action="Muayene" asp-route-id="@randevu.Id" method="post">
+                <div class="mb-3">
+                    <label asp-for="MuayeneNotu" class="form-label visually-hidden"></label>
+                    <textarea asp-for="MuayeneNotu" class="form-control" rows="6"
+                              placeholder="Şikâyet, bulgular, tanı, uygulanan tedavi, öneriler..."></textarea>
+                    <span asp-validation-for="MuayeneNotu" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    @(duzeltme ? "Notu Güncelle" : "Kaydet ve Randevuyu Tamamla")
+                </button>
+            </form>
+        }
+        else
+        {
+            @* Sayfaya adresle doğrudan gelinirse: bekleyen / reddedilen / iptal edilen ya da günü gelmemiş randevu *@
+            <p class="text-muted mb-0">
+                Bu randevuya şu an muayene notu yazılamaz: not, onaylanmış randevuya randevu günü geldiğinde yazılır.
+            </p>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h4 class="mb-3">Önceki Muayeneler</h4>
+        <partial name="_MuayeneGecmisi" model="Model.OncekiMuayeneler" />
+    </div>
+    <div class="col-lg-5">
+        <h4 class="mb-3">Aşı Kayıtları</h4>
+        @if (Model.Asilar.Count == 0)
+        {
+            <p class="text-muted">Aşı kaydı yok.</p>
+        }
+        else
+        {
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Aşı</th>
+                        <th>Tarih</th>
+                        <th>Sonraki Doz</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var asi in Model.Asilar)
+                    {
+                        <tr>
+                            <td>@asi.AsiAdi</td>
+                            <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
+                            <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

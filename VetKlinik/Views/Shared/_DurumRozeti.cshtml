@@ -1,0 +1,18 @@
+@model VetKlinik.Models.Enums.RandevuDurumu
+@using VetKlinik.Models.Enums
+@*
+    Randevu durumunu renkli bir rozet (badge) olarak gösterir.
+    Partial view: üye, admin ve veteriner sayfaları aynı rozeti kullanır; renkler tek yerde.
+    Kullanım: <partial name="_DurumRozeti" model="randevu.Durum" />
+*@
+@{
+    var renk = Model switch
+    {
+        RandevuDurumu.Bekliyor => "text-bg-warning",
+        RandevuDurumu.Onaylandi => "text-bg-success",
+        RandevuDurumu.Tamamlandi => "text-bg-primary",
+        RandevuDurumu.Reddedildi => "text-bg-danger",
+        _ => "text-bg-secondary" // İptal Edildi
+    };
+}
+<span class="badge @renk">@Model.GorunenAd()</span>

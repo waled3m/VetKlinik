@@ -39,9 +39,19 @@
                                 <a class="nav-link" asp-controller="Randevularim" asp-action="Index">Randevularım</a>
                             </li>
                         }
-                        @* Admin Paneli bağlantısı sadece Admin rolündeki kullanıcıya görünür *@
+                        @* Veteriner kendi randevularını (onay + muayene notu) RandevularController'da yönetir *@
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                            </li>
+                        }
+                        @* Randevular ve Admin Paneli bağlantıları sadece Admin rolündeki kullanıcıya görünür *@
                         @if (User.IsInRole(Roller.Admin))
                         {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevular" asp-action="Index">Randevular</a>
+                            </li>
                             <li class="nav-item">
                                 <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
                             </li>

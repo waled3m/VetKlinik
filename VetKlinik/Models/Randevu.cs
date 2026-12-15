@@ -44,4 +44,12 @@ public class Randevu
     // Hesaplanan alan: çakışma kontrolünde kullanılır, veritabanına yazılmaz.
     [NotMapped]
     public DateTime BitisZamani => BaslangicZamani.AddMinutes(SureDakika);
+
+    // Hesaplanan alan: veteriner bu randevuya muayene notu yazabilir mi?
+    // Randevu onaylanmış (veya tamamlanmış, not düzeltilecek) olmalı ve randevu günü gelmiş olmalı.
+    // Sayfalar "Muayene Notu" butonunu göstermek için kullanır; asıl kontrol RandevuServisi'nde.
+    [NotMapped]
+    public bool MuayeneNotuYazilabilir =>
+        (Durum == RandevuDurumu.Onaylandi || Durum == RandevuDurumu.Tamamlandi)
+        && BaslangicZamani.Date <= DateTime.Today;
 }

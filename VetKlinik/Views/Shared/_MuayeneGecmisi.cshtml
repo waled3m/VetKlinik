@@ -1,0 +1,28 @@
+@model List<Randevu>
+@*
+    Bir hayvanın tamamlanmış muayeneleri (tarih, hizmet, veteriner ve muayene notu).
+    Partial view: hayvan sahibinin hayvan detay sayfası ve veterinerin muayene sayfası ortak kullanır.
+*@
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Henüz tamamlanmış muayene yok.</p>
+}
+else
+{
+    <div class="list-group mb-4">
+        @foreach (var muayene in Model)
+        {
+            <div class="list-group-item">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <strong>@muayene.Hizmet?.Ad</strong>
+                    <span class="text-muted small">
+                        @muayene.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") - @muayene.Veteriner?.AdSoyad
+                    </span>
+                </div>
+                @* muayene-notu sınıfı (site.css) notun satır sonlarını korur *@
+                <p class="muayene-notu mb-0 mt-1">@muayene.MuayeneNotu</p>
+            </div>
+        }
+    </div>
+}

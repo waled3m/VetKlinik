@@ -1,0 +1,112 @@
+@model VetKlinik.Models.ViewModels.RandevuListesiViewModel
+@using VetKlinik.Models.Enums
+@{
+    // Aynı sayfayı admin (bütün randevular) ve veteriner (sadece kendi randevuları) kullanır.
+    var adminMi = User.IsInRole(Roller.Admin);
+    ViewData["Title"] = adminMi ? "Randevu Yönetimi" : "Randevularım";
+    var simdi = DateTime.Now;
+    var toplam = Model.DurumSayilari.Values.Sum();
+}
+
+<h2 class="mb-1">@ViewData["Title"]</h2>
+<p class="text-muted">
+    @if (adminMi)
+    {
+        @:Bütün veterinerlerin randevuları. Bekleyen randevuları onaylayabilir veya reddedebilirsiniz.
+    }
+    else
+    {
+        @:Size alınan randevular. Bekleyenleri onaylayın; randevu günü geldiğinde muayene notunu yazın.
+    }
+</p>
+
+@* Durum sekmeleri: her sekme aynı sayfayı ?durum=... ile açar, parantezdeki sayı o durumdaki randevu sayısı *@
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item">
+        <a class="nav-link @(Model.SeciliDurum == null ? "active" : "")" asp-action="Index">Tümü (@toplam)</a>
+    </li>
+    @foreach (var durum in Enum.GetValues<RandevuDurumu>())
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.SeciliDurum == durum ? "active" : "")" asp-action="Index" asp-route-durum="@durum">
+                @durum.GorunenAd() (@Model.DurumSayilari.GetValueOrDefault(durum))
+            </a>
+        </li>
+    }
+</ul>
+
+@if (Model.Randevular.Count == 0)
+{
+    <p class="text-muted">Bu listede randevu yok.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hayvan</th>
+                    <th>Sahibi</th>
+                    @if (adminMi)
+                    {
+                        <th>Veteriner</th>
+                    }
+                    <th>Hizmet</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var randevu in Model.Randevular)
+                {
+                    var bekliyor = randevu.Durum == RandevuDurumu.Bekliyor;
+                    <tr>
+                        <td>
+                            @randevu.BaslangicZamani.ToString("dd.MM.yyyy")
+                            <span class="text-muted">@Gunler.TurkceAd(randevu.BaslangicZamani.DayOfWeek)</span><br />
+                            @randevu.BaslangicZamani.ToString("HH:mm") - @randevu.BitisZamani.ToString("HH:mm")
+                        </td>
+                        <td>
+                            @randevu.EvcilHayvan?.Ad
+                            <span class="text-muted small">(@randevu.EvcilHayvan?.Tur.GorunenAd())</span>
+                        </td>
+                        <td>@randevu.EvcilHayvan?.Sahip?.AdSoyad</td>
+                        @if (adminMi)
+                        {
+                            <td>@randevu.Veteriner?.AdSoyad</td>
+                        }
+                        <td>@randevu.Hizmet?.Ad</td>
+                        <td><partial name="_DurumRozeti" model="randevu.Durum" /></td>
+                        <td class="text-end text-nowrap">
+                            @* Onay: sadece bekleyen ve saati gelmemiş randevu. Red: her bekleyen randevu. (Servis de aynı kuralları kontrol eder.) *@
+                            @if (bekliyor && randevu.BaslangicZamani > simdi)
+                            {
+                                <form asp-action="Onayla" asp-route-id="@randevu.Id" asp-route-durum="@Model.SeciliDurum"
+                                      method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success">Onayla</button>
+                                </form>
+                            }
+                            @if (bekliyor)
+                            {
+                                <form asp-action="Reddet" asp-route-id="@randevu.Id" asp-route-durum="@Model.SeciliDurum"
+                                      method="post" class="d-inline" onsubmit="return confirm('Bu randevu reddedilsin mi?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Reddet</button>
+                                </form>
+                            }
+                            @* Muayene notu sadece veteriner içindir (admin bu sayfaya giremez) *@
+                            @if (!adminMi && randevu.MuayeneNotuYazilabilir)
+                            {
+                                var tamamlandi = randevu.Durum == RandevuDurumu.Tamamlandi;
+                                <a asp-action="Muayene" asp-route-id="@randevu.Id"
+                                   class="btn btn-sm @(tamamlandi ? "btn-outline-primary" : "btn-primary")">
+                                    @(tamamlandi ? "Notu Gör / Düzenle" : "Muayene Notu Yaz")
+                                </a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

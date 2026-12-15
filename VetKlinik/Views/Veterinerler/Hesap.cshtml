@@ -1,0 +1,56 @@
+@model VetKlinik.Models.ViewModels.VeterinerHesapViewModel
+@{
+    ViewData["Title"] = "Giriş Hesabı - " + Model.VeterinerAdSoyad;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <h2 class="mb-1">Giriş Hesabı</h2>
+        <p class="text-muted mb-4">@Model.VeterinerAdSoyad</p>
+
+        @if (Model.MevcutHesapEposta is not null)
+        {
+            <div class="alert alert-info">
+                Bu veterinerin giriş hesabı var: <strong>@Model.MevcutHesapEposta</strong><br />
+                Veteriner bu e-posta ile giriş yapınca kendi randevularını görür, onaylar ve muayene notu yazar.
+            </div>
+            <a asp-action="Index" class="btn btn-outline-secondary">Veterinerlere Dön</a>
+        }
+        else
+        {
+            <p>
+                Veteriner bu e-posta ve şifreyle giriş yapacak. Hesap <strong>Veteriner</strong> rolünde açılır:
+                veteriner sadece kendi randevularını görür, onaylar veya reddeder ve muayene notu yazar.
+            </p>
+
+            <form asp-action="Hesap" asp-route-id="@Model.VeterinerId" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Eposta" class="form-label"></label>
+                    <input asp-for="Eposta" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="Eposta" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Sifre" class="form-label"></label>
+                    <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="Sifre" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="SifreTekrar" class="form-label"></label>
+                    <input asp-for="SifreTekrar" class="form-control" autocomplete="new-password" />
+                    <span asp-validation-for="SifreTekrar" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Hesabı Aç</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

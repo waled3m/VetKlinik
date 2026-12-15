@@ -1,4 +1,5 @@
 using VetKlinik.Models;
+using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Services;
 
@@ -10,6 +11,8 @@ public record RandevuTalebi(int EvcilHayvanId, int VeterinerId, int HizmetId, Da
 // AYNI servisi kullanacak; böylece kurallar (çakışma, çalışma saati ...) üç kere yazılmaz.
 public interface IRandevuServisi
 {
+    // ---------- Hayvan sahibi (Uye) işlemleri ----------
+
     // Kuralları kontrol eder, uygunsa "Bekliyor" durumunda yeni randevu oluşturur.
     Task<IslemSonucu<Randevu>> OlusturAsync(string sahipId, RandevuTalebi talep);
 
@@ -18,4 +21,30 @@ public interface IRandevuServisi
 
     // Hayvan sahibi kendi randevusunu iptal eder.
     Task<IslemSonucu> IptalEtAsync(int randevuId, string sahipId);
+
+    // ---------- Klinik tarafı (Admin / Veteriner) işlemleri ----------
+    // veterinerId parametresi "kimin adına" sorusunun cevabıdır:
+    //   bir veterinerin Id'si -> sadece o veterinerin randevuları (veteriner kendi randevularını yönetir)
+    //   null                  -> bütün randevular (admin)
+
+    // Randevu listesi; durum verilirse sadece o durumdakiler.
+    Task<List<Randevu>> ListeleAsync(int? veterinerId, RandevuDurumu? durum);
+
+    // Her durumda kaç randevu var? (Durum sekmelerindeki ve admin panelindeki sayılar.)
+    Task<Dictionary<RandevuDurumu, int>> DurumSayilariAsync(int? veterinerId);
+
+    // Tek randevu; hayvan, sahibi, veteriner ve hizmet bilgileriyle. Bulunamazsa null.
+    Task<Randevu?> GetirAsync(int randevuId);
+
+    // Bekleyen randevuyu onaylar veya reddeder.
+    Task<IslemSonucu> OnaylaAsync(int randevuId, int? veterinerId);
+    Task<IslemSonucu> ReddetAsync(int randevuId, int? veterinerId);
+
+    // Veteriner muayene notunu yazar: onaylı randevu "Tamamlandı" olur.
+    // Randevu zaten tamamlanmışsa sadece not güncellenir (yazım hatası düzeltme).
+    Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, int veterinerId, string? muayeneNotu);
+
+    // Hayvanın tamamlanmış muayeneleri (muayene geçmişi), yeniden eskiye.
+    // Hayvanın kime ait olduğu kontrolü çağıran tarafta yapılır.
+    Task<List<Randevu>> MuayeneGecmisiAsync(int evcilHayvanId);
 }

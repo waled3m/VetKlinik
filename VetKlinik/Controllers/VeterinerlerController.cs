@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
@@ -7,17 +8,20 @@ using VetKlinik.Models.ViewModels;
 
 namespace VetKlinik.Controllers;
 
-// Veteriner yönetimi: listele, ekle, düzenle, sil + her veterinerin haftalık çalışma saatleri.
+// Veteriner yönetimi: listele, ekle, düzenle, sil + her veterinerin haftalık çalışma saatleri
+// ve sisteme giriş yapabilmesi için kullanıcı hesabı.
 // Hizmetler sayfasındaki gibi her işlem sadece Admin'e açık; sadece liste herkese açık
 // (ziyaretçiler veterinerleri, uzmanlıklarını ve çalışma saatlerini görebilsin).
 [Authorize(Roles = Roller.Admin)]
 public class VeterinerlerController : Controller
 {
     private readonly AppDbContext _db;
+    private readonly UserManager<Kullanici> _kullaniciYoneticisi;
 
-    public VeterinerlerController(AppDbContext db)
+    public VeterinerlerController(AppDbContext db, UserManager<Kullanici> kullaniciYoneticisi)
     {
         _db = db;
+        _kullaniciYoneticisi = kullaniciYoneticisi;
     }
 
     // GET: /Veterinerler
@@ -27,11 +31,13 @@ public class VeterinerlerController : Controller
         // Include: ilişkili tabloları da getir (uzmanlıklar, hizmetler, çalışma saatleri).
         // AsSplitQuery: üç listeyi tek büyük JOIN yerine ayrı ayrı sorgularla getirir.
         // Tek sorguda her veteriner satırı (uzmanlık x hizmet x saat) kadar tekrarlanırdı.
+        // Kullanici (giriş hesabı): kartta hesabın e-postası sadece admine gösterilir.
         var veterinerler = await _db.Veterinerler
             .AsNoTracking()
             .Include(v => v.UzmanlikAlanlari)
             .Include(v => v.Hizmetler)
             .Include(v => v.MusaitlikSaatleri)
+            .Include(v => v.Kullanici)
             .AsSplitQuery()
             .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
             .ToListAsync();
@@ -128,6 +134,7 @@ public class VeterinerlerController : Controller
         var veteriner = await _db.Veterinerler
             .Include(v => v.UzmanlikAlanlari)
             .Include(v => v.Hizmetler)
+            .Include(v => v.Kullanici)
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id);
 
@@ -149,6 +156,13 @@ public class VeterinerlerController : Controller
         veteriner.Ad = form.Ad;
         veteriner.Soyad = form.Soyad;
         veteriner.Telefon = form.Telefon;
+
+        // Veterinerin giriş hesabı varsa hesaptaki ad-soyad da değişsin (menüdeki "Merhaba, ..." yazısı).
+        if (veteriner.Kullanici is not null)
+        {
+            veteriner.Kullanici.Ad = form.Ad;
+            veteriner.Kullanici.Soyad = form.Soyad;
+        }
 
         // Çoka-çok güncelleme: listeyi boşaltıp yeni seçimleri ekliyoruz.
         // SaveChanges sırasında EF eski ve yeni listeyi karşılaştırır: kaldırılan seçimlerin ara tablo
@@ -180,6 +194,7 @@ public class VeterinerlerController : Controller
             .Include(v => v.UzmanlikAlanlari)
             .Include(v => v.Hizmetler)
             .Include(v => v.MusaitlikSaatleri)
+            .Include(v => v.Kullanici)
             .AsSplitQuery()
             .FirstOrDefaultAsync(v => v.Id == id);
 
@@ -212,11 +227,102 @@ public class VeterinerlerController : Controller
 
         // Çalışma saatleri (Cascade) ve ara tablolardaki uzmanlık/hizmet bağlantıları
         // veritabanı tarafından otomatik silinir. Uzmanlık alanlarının ve hizmetlerin kendisi silinmez.
+        var hesapId = veteriner.KullaniciId;
         _db.Veterinerler.Remove(veteriner);
         await _db.SaveChangesAsync();
 
+        // Veterinerin giriş hesabı da silinir. Silinmezse "Veteriner" rolünde ama hiçbir veteriner
+        // kaydına bağlı olmayan, işe yaramaz bir hesap kalırdı.
+        if (hesapId is not null)
+        {
+            var hesap = await _kullaniciYoneticisi.FindByIdAsync(hesapId);
+            if (hesap is not null)
+            {
+                await _kullaniciYoneticisi.DeleteAsync(hesap);
+            }
+        }
+
         TempData["Basari"] = $"{veteriner.AdSoyad} silindi.";
         return RedirectToAction(nameof(Index));
+    }
+
+    // ==================== Giriş hesabı ====================
+
+    // GET: /Veterinerler/Hesap/5
+    // Veteriner, admin'in açtığı bu hesapla giriş yapar ve kendi randevularını yönetir (RandevularController).
+    // Hesabı varsa sayfa sadece hesabın e-postasını gösterir, yoksa hesap açma formunu.
+    [HttpGet]
+    public async Task<IActionResult> Hesap(int id)
+    {
+        var model = new VeterinerHesapViewModel();
+        if (!await HesapSayfasiniDoldur(id, model))
+        {
+            return NotFound();
+        }
+        return View(model);
+    }
+
+    // POST: /Veterinerler/Hesap/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Hesap(int id, [Bind("Eposta,Sifre,SifreTekrar")] VeterinerHesapViewModel form)
+    {
+        var veteriner = await _db.Veterinerler.FirstOrDefaultAsync(v => v.Id == id);
+        if (veteriner is null)
+        {
+            return NotFound();
+        }
+
+        // Bir veterinerin tek hesabı olur.
+        if (veteriner.KullaniciId is not null)
+        {
+            TempData["Hata"] = $"{veteriner.AdSoyad} için zaten bir giriş hesabı var.";
+            return RedirectToAction(nameof(Hesap), new { id });
+        }
+
+        if (ModelState.IsValid)
+        {
+            var hesap = new Kullanici
+            {
+                UserName = form.Eposta,
+                Email = form.Eposta,
+                EmailConfirmed = true,
+                Ad = veteriner.Ad,
+                Soyad = veteriner.Soyad,
+                PhoneNumber = veteriner.Telefon
+            };
+
+            // Üç adım var: hesabı oluştur, Veteriner rolünü ver, hesabı veterinere bağla.
+            // Üçü ya birlikte olmalı ya hiç olmamalı (ör. rol verilemezse rolsüz bir hesap kalmasın).
+            // UserManager da aynı AppDbContext'i kullandığı için üçünü tek bir transaction'a alabiliyoruz:
+            // CommitAsync çağrılmadan çıkılırsa (hata olursa) yapılan her şey geri alınır.
+            await using var transaction = await _db.Database.BeginTransactionAsync();
+
+            var sonuc = await _kullaniciYoneticisi.CreateAsync(hesap, form.Sifre);
+            if (sonuc.Succeeded)
+            {
+                sonuc = await _kullaniciYoneticisi.AddToRoleAsync(hesap, Roller.Veteriner);
+            }
+
+            if (sonuc.Succeeded)
+            {
+                veteriner.KullaniciId = hesap.Id;
+                await _db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                TempData["Basari"] = $"{veteriner.AdSoyad} için giriş hesabı açıldı: {hesap.Email}";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Identity'nin hatalarını (ör. "bu e-posta zaten kayıtlı") forma yaz.
+            foreach (var hata in sonuc.Errors)
+            {
+                ModelState.AddModelError(string.Empty, hata.Description);
+            }
+        }
+
+        await HesapSayfasiniDoldur(id, form);
+        return View(form);
     }
 
     // ==================== Çalışma saatleri (müsaitlik) ====================
@@ -357,6 +463,26 @@ public class VeterinerlerController : Controller
             .ThenBy(s => s.BaslangicSaati)
             .ToList();
 
+        return true;
+    }
+
+    // Giriş hesabı sayfasının gösterim bilgilerini (veteriner adı, varsa mevcut hesabın e-postası) doldurur.
+    // Veteriner bulunamazsa false döner.
+    private async Task<bool> HesapSayfasiniDoldur(int veterinerId, VeterinerHesapViewModel model)
+    {
+        var veteriner = await _db.Veterinerler
+            .AsNoTracking()
+            .Include(v => v.Kullanici)
+            .FirstOrDefaultAsync(v => v.Id == veterinerId);
+
+        if (veteriner is null)
+        {
+            return false;
+        }
+
+        model.VeterinerId = veteriner.Id;
+        model.VeterinerAdSoyad = veteriner.AdSoyad;
+        model.MevcutHesapEposta = veteriner.Kullanici?.Email;
         return true;
     }
 

@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
 using VetKlinik.Models.Enums;
+using VetKlinik.Services;
 
 namespace VetKlinik.Controllers;
 
@@ -17,11 +18,13 @@ public class HayvanlarimController : Controller
 {
     private readonly AppDbContext _db;
     private readonly UserManager<Kullanici> _kullaniciYoneticisi;
+    private readonly IRandevuServisi _randevuServisi;
 
-    public HayvanlarimController(AppDbContext db, UserManager<Kullanici> kullaniciYoneticisi)
+    public HayvanlarimController(AppDbContext db, UserManager<Kullanici> kullaniciYoneticisi, IRandevuServisi randevuServisi)
     {
         _db = db;
         _kullaniciYoneticisi = kullaniciYoneticisi;
+        _randevuServisi = randevuServisi;
     }
 
     // GET: /Hayvanlarim
@@ -36,7 +39,7 @@ public class HayvanlarimController : Controller
         return View(hayvanlar);
     }
 
-    // GET: /Hayvanlarim/Detay/5  -> hayvanın bilgileri + aşı kayıtları
+    // GET: /Hayvanlarim/Detay/5  -> hayvanın bilgileri + muayene geçmişi + aşı kayıtları
     [HttpGet]
     public async Task<IActionResult> Detay(int id)
     {
@@ -49,6 +52,10 @@ public class HayvanlarimController : Controller
         {
             return NotFound();
         }
+
+        // Hayvanın sahibine ait olduğu yukarıda kontrol edildi; artık muayene geçmişini gösterebiliriz.
+        // Veterinerin muayene sayfası da aynı servis metodunu kullanır.
+        ViewBag.Muayeneler = await _randevuServisi.MuayeneGecmisiAsync(hayvan.Id);
         return View(hayvan);
     }
 

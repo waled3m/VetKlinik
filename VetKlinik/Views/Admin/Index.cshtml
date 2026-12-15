@@ -1,12 +1,33 @@
+@using VetKlinik.Models.Enums
 @{
     ViewData["Title"] = "Admin Paneli";
+    var bekleyenSayisi = (int)ViewBag.BekleyenRandevuSayisi;
 }
 
 <h2>Admin Paneli</h2>
 <p>Hoş geldiniz. Bu sayfayı sadece <strong>Admin</strong> rolündeki kullanıcılar görebilir.</p>
 
 <div class="row g-3 mt-2">
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Randevular</h5>
+                <p class="card-text text-muted">Bütün randevuları görün; bekleyenleri onaylayın veya reddedin.</p>
+                @if (bekleyenSayisi > 0)
+                {
+                    <p><span class="badge text-bg-warning">@bekleyenSayisi randevu onay bekliyor</span></p>
+                    <a asp-controller="Randevular" asp-action="Index" asp-route-durum="@RandevuDurumu.Bekliyor"
+                       class="btn btn-primary">Bekleyenlere Git</a>
+                }
+                else
+                {
+                    <p><span class="badge text-bg-light">Onay bekleyen randevu yok</span></p>
+                    <a asp-controller="Randevular" asp-action="Index" class="btn btn-primary">Randevuları Gör</a>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-3">
         <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">Hizmetler</h5>
@@ -15,16 +36,16 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
         <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">Veterinerler</h5>
-                <p class="card-text text-muted">Veterinerleri, uzmanlık alanlarını, verdikleri hizmetleri ve çalışma saatlerini yönetin.</p>
+                <p class="card-text text-muted">Veterinerleri, uzmanlık alanlarını, verdikleri hizmetleri, çalışma saatlerini ve giriş hesaplarını yönetin.</p>
                 <a asp-controller="Veterinerler" asp-action="Index" class="btn btn-primary">Veterinerleri Yönet</a>
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
         <div class="card h-100">
             <div class="card-body">
                 <h5 class="card-title">Klinik Bilgileri</h5>
@@ -34,5 +55,3 @@
         </div>
     </div>
 </div>
-
-<p class="text-muted mt-4">Randevu yönetimi sonraki adımlarda buraya eklenecek.</p>

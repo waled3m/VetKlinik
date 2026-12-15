@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = Model.Ad + " - Hayvan Detayı";
     var bugun = DateOnly.FromDateTime(DateTime.Today);
+    var muayeneler = (List<Randevu>)ViewBag.Muayeneler;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -24,6 +25,10 @@
     <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Kilo)</dt>
     <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
 </dl>
+
+@* id: "Randevularım" sayfasındaki "Muayene Notu" bağlantısı doğrudan bu bölüme iner (#muayene-gecmisi) *@
+<h4 class="mb-3" id="muayene-gecmisi">Muayene Geçmişi</h4>
+<partial name="_MuayeneGecmisi" model="muayeneler" />
 
 <h4 class="mb-3">Aşı Kayıtları</h4>
 

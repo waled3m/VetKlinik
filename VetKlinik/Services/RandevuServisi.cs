@@ -158,6 +158,163 @@ public class RandevuServisi : IRandevuServisi
         return IslemSonucu.Tamam();
     }
 
+    // ==================== Klinik tarafı (Admin / Veteriner) ====================
+
+    public async Task<List<Randevu>> ListeleAsync(int? veterinerId, RandevuDurumu? durum)
+    {
+        // Sorgu adım adım kurulur; ToListAsync çağrılana kadar veritabanına gidilmez.
+        // Böylece filtreler sadece gerekiyorsa SQL'deki WHERE kısmına eklenir.
+        IQueryable<Randevu> sorgu = _db.Randevular
+            .AsNoTracking()
+            .Include(r => r.EvcilHayvan!).ThenInclude(e => e.Sahip)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet);
+
+        if (veterinerId is not null)
+        {
+            sorgu = sorgu.Where(r => r.VeterinerId == veterinerId);
+        }
+
+        if (durum is not null)
+        {
+            sorgu = sorgu.Where(r => r.Durum == durum);
+        }
+
+        // Bekleyen ve onaylı randevular yapılacak işlerdir: en yakın tarihli en üstte.
+        // Diğerleri (tamamlanan, reddedilen, iptal) geçmiş kayıtlardır: en yenisi en üstte.
+        if (durum == RandevuDurumu.Bekliyor || durum == RandevuDurumu.Onaylandi)
+        {
+            sorgu = sorgu.OrderBy(r => r.BaslangicZamani);
+        }
+        else
+        {
+            sorgu = sorgu.OrderByDescending(r => r.BaslangicZamani);
+        }
+
+        return await sorgu.ToListAsync();
+    }
+
+    public async Task<Dictionary<RandevuDurumu, int>> DurumSayilariAsync(int? veterinerId)
+    {
+        IQueryable<Randevu> sorgu = _db.Randevular;
+        if (veterinerId is not null)
+        {
+            sorgu = sorgu.Where(r => r.VeterinerId == veterinerId);
+        }
+
+        // GroupBy: randevuları durumlarına göre gruplar, her grubu sayar.
+        // SQL karşılığı: SELECT Durum, COUNT(*) FROM Randevular GROUP BY Durum
+        // Hiç randevusu olmayan durum sözlükte yer almaz (sayfada 0 gösterilir).
+        return await sorgu
+            .GroupBy(r => r.Durum)
+            .Select(g => new { Durum = g.Key, Sayi = g.Count() })
+            .ToDictionaryAsync(x => x.Durum, x => x.Sayi);
+    }
+
+    public async Task<Randevu?> GetirAsync(int randevuId)
+    {
+        return await _db.Randevular
+            .AsNoTracking()
+            .Include(r => r.EvcilHayvan!).ThenInclude(e => e.Sahip)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+    }
+
+    public Task<IslemSonucu> OnaylaAsync(int randevuId, int? veterinerId)
+    {
+        return BekleyenRandevuyuSonuclandir(randevuId, veterinerId, RandevuDurumu.Onaylandi);
+    }
+
+    public Task<IslemSonucu> ReddetAsync(int randevuId, int? veterinerId)
+    {
+        return BekleyenRandevuyuSonuclandir(randevuId, veterinerId, RandevuDurumu.Reddedildi);
+    }
+
+    public async Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, int veterinerId, string? muayeneNotu)
+    {
+        // Web formundaki [Required] ve [StringLength] sadece o form içindir. API ve MCP de bu metodu
+        // çağıracağı için aynı kontrolleri burada da yapıyoruz.
+        var not = muayeneNotu?.Trim();
+        if (string.IsNullOrEmpty(not))
+        {
+            return IslemSonucu.Hatali("Muayene notu boş olamaz.");
+        }
+        if (not.Length > 2000)
+        {
+            return IslemSonucu.Hatali("Muayene notu en fazla 2000 karakter olabilir.");
+        }
+
+        // Notu sadece randevunun kendi veterineri yazabilir; başka veterinerin randevusu "bulunamadı" görünür.
+        var randevu = await _db.Randevular
+            .FirstOrDefaultAsync(r => r.Id == randevuId && r.VeterinerId == veterinerId);
+        if (randevu is null)
+        {
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+        }
+
+        // Bekleyen, reddedilen veya iptal edilen randevuda muayene yapılmamıştır.
+        if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+        {
+            return IslemSonucu.Hatali(
+                $"Bu randevu \"{randevu.Durum.GorunenAd()}\" durumunda. Muayene notu sadece onaylanmış randevuya yazılabilir.");
+        }
+
+        // İleri bir günün randevusu henüz yapılmamıştır.
+        // Aynı gün içinde ise saatinden önce de yazılabilir (hayvan erken gelip muayene edilmiş olabilir).
+        if (randevu.BaslangicZamani.Date > DateTime.Today)
+        {
+            return IslemSonucu.Hatali(
+                $"Randevu günü ({randevu.BaslangicZamani:dd.MM.yyyy}) gelmeden muayene notu yazılamaz.");
+        }
+
+        randevu.MuayeneNotu = not;
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    public async Task<List<Randevu>> MuayeneGecmisiAsync(int evcilHayvanId)
+    {
+        // Hayvan hangi veterinerde muayene olduysa olsun hepsi gelir: hayvanın sağlık geçmişi bir bütündür.
+        return await _db.Randevular
+            .AsNoTracking()
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .Where(r => r.EvcilHayvanId == evcilHayvanId && r.Durum == RandevuDurumu.Tamamlandi)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();
+    }
+
+    // Onaylama ve reddetmenin ortak kuralları: randevu, işlemi yapanın yetkisinde ve "Bekliyor" durumunda olmalı.
+    private async Task<IslemSonucu> BekleyenRandevuyuSonuclandir(int randevuId, int? veterinerId, RandevuDurumu yeniDurum)
+    {
+        var randevu = await _db.Randevular.FirstOrDefaultAsync(r => r.Id == randevuId);
+
+        // Veteriner başka bir veterinerin randevusunda işlem yapamaz; o randevu ona "bulunamadı" görünür.
+        // (veterinerId null ise işlemi admin yapıyordur, her randevuda yetkisi var.)
+        if (randevu is null || (veterinerId is not null && randevu.VeterinerId != veterinerId))
+        {
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+        }
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+        {
+            return IslemSonucu.Hatali(
+                $"Bu randevu \"{randevu.Durum.GorunenAd()}\" durumunda. Sadece bekleyen randevular onaylanabilir veya reddedilebilir.");
+        }
+
+        // Saati geçmiş randevuyu onaylamanın anlamı yok. Reddetmek ise serbest (bekleyen listesini temizlemek için).
+        if (yeniDurum == RandevuDurumu.Onaylandi && randevu.BaslangicZamani <= DateTime.Now)
+        {
+            return IslemSonucu.Hatali("Saati geçmiş bir randevu onaylanamaz.");
+        }
+
+        randevu.Durum = yeniDurum;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
     // Veterinerin randevu gününe ait çalışma aralıklarından biri, randevuyu baştan sona kapsıyor mu?
     private static bool CalismaSaatineUyuyor(Veteriner veteriner, DateTime baslangic, DateTime bitis)
     {
