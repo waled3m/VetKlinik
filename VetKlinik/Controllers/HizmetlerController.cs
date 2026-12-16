@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,9 @@ namespace VetKlinik.Controllers;
 public class HizmetlerController : Controller
 {
     private readonly AppDbContext _db;
+
+    // Hizmet adlarını Türkçe harf kurallarıyla karşılaştırmak için (bkz. AyniAdKontrolu).
+    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
 
     // AppDbContext'i biz oluşturmuyoruz; Program.cs'de kaydettiğimiz için
     // ASP.NET Core onu constructor'a kendisi verir (Dependency Injection).
@@ -165,10 +169,17 @@ public class HizmetlerController : Controller
             return;
         }
 
-        // ToLowerInvariant: SQLite'ın lower() fonksiyonu gibi "I" harfini "i" yapar (Türkçe kültürde "ı" olurdu).
-        var ad = hizmet.Ad.Trim().ToLowerInvariant();
-        var varMi = await _db.Hizmetler
-            .AnyAsync(h => h.Id != hizmet.Id && h.Ad.ToLower() == ad);
+        // Karşılaştırma SQLite'ta değil, C#'ta yapılır. Çünkü SQLite'ın lower() fonksiyonu sadece İngilizce
+        // harfleri (A-Z) küçültür; Ç, Ş, İ, Ö, Ü, Ğ olduğu gibi kalır. Eskiden karşılaştırma SQLite'ta yapıldığı için
+        // "Çip Uygulaması" adı iki kez eklenebiliyordu. Hizmet sayısı az olduğu için adları çekmek sorun değil.
+        var digerAdlar = await _db.Hizmetler
+            .Where(h => h.Id != hizmet.Id)
+            .Select(h => h.Ad)
+            .ToListAsync();
+
+        // Türkçe kurallarıyla, büyük/küçük harf farkı gözetmeden karşılaştır: "ÇİP" = "çip", "KISA" = "kısa".
+        var ad = hizmet.Ad.Trim();
+        var varMi = digerAdlar.Any(a => string.Compare(a.Trim(), ad, Turkce, CompareOptions.IgnoreCase) == 0);
 
         if (varMi)
         {

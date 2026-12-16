@@ -22,7 +22,9 @@ public class KlinikController : Controller
     // GET: /Klinik
     public async Task<IActionResult> Index()
     {
-        var klinik = await _db.Klinikler.AsNoTracking().FirstOrDefaultAsync();
+        // Projede tek klinik var: ilk (ve tek) kaydı alıyoruz. Bu sınıftaki üç sorguda da OrderBy var,
+        // çünkü OrderBy olmadan FirstOrDefault, EF Core'un "hangi satır gelir belli değil" uyarısını verir.
+        var klinik = await _db.Klinikler.AsNoTracking().OrderBy(k => k.Id).FirstOrDefaultAsync();
         if (klinik is null)
         {
             return NotFound();
@@ -34,7 +36,7 @@ public class KlinikController : Controller
     [HttpGet]
     public async Task<IActionResult> Duzenle()
     {
-        var klinik = await _db.Klinikler.FirstOrDefaultAsync();
+        var klinik = await _db.Klinikler.OrderBy(k => k.Id).FirstOrDefaultAsync();
         if (klinik is null)
         {
             return NotFound();
@@ -59,7 +61,7 @@ public class KlinikController : Controller
             return View(form);
         }
 
-        var klinik = await _db.Klinikler.FirstOrDefaultAsync();
+        var klinik = await _db.Klinikler.OrderBy(k => k.Id).FirstOrDefaultAsync();
         if (klinik is null)
         {
             return NotFound();
