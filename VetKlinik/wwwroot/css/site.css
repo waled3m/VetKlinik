@@ -102,6 +102,65 @@ html {
   --bs-nav-pills-link-active-bg: var(--vk-lacivert);
 }
 
+/* ---------- Ana sayfa ---------- */
+/* Karşılama bölümü: laciverten koyu laciverte geçişli (gradient) zemin, beyaz yazı */
+.anasayfa-hero {
+  background: linear-gradient(135deg, var(--vk-lacivert) 0%, var(--vk-lacivert-koyu) 100%);
+  color: #fff;
+}
+
+/* Karşılama bölümündeki saat/telefon/adres kutusu: yarı saydam beyaz */
+.anasayfa-bilgi {
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Hizmet ve veteriner kartları: üzerine gelince hafifçe yukarı kalkar */
+.anasayfa-kart {
+  border-top: 3px solid var(--vk-lacivert);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.anasayfa-kart:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
+}
+
+.anasayfa-fiyat {
+  color: var(--vk-turuncu);
+}
+
+/* Veteriner kartındaki baş harf yuvarlağı */
+.anasayfa-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: rgba(var(--vk-lacivert-rgb), 0.1);
+  color: var(--vk-lacivert);
+  font-size: 1.4rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* "Nasıl randevu alırım" adımları */
+.anasayfa-adim {
+  background-color: #f6f7fb;
+}
+
+.anasayfa-adim-no {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--vk-turuncu);
+  color: #fff;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Muayene notu: veterinerin yazarken bıraktığı satır sonları ekranda da korunsun. */
 .muayene-notu {
   white-space: pre-line;

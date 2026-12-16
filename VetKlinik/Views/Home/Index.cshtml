@@ -1,8 +1,163 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model VetKlinik.Models.ViewModels.AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var klinikAdi = Model.Klinik?.Ad ?? "VetKlinik";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@* ---------- 1) Karşılama bölümü (hero) ---------- *@
+<section class="anasayfa-hero rounded-4 p-4 p-md-5 mb-5">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <h1 class="display-5 fw-bold mb-3">@klinikAdi</h1>
+            <p class="lead mb-4">
+                Evcil dostlarınızın sağlığı için uzman veteriner kadromuzla yanınızdayız.
+                Randevunuzu internetten birkaç adımda alın, aşı ve muayene geçmişini tek yerden takip edin.
+            </p>
+
+            @* "Randevu Al" butonu kullanıcının rolüne göre farklı yere gider:
+               hayvan sahibi -> randevu formu, giriş yapmamış -> kayıt sayfası,
+               veteriner / admin -> kendi randevu listesi. *@
+            <div class="d-flex flex-wrap gap-2">
+                @if (User.IsInRole(Roller.Uye))
+                {
+                    <a asp-controller="Randevularim" asp-action="Al" class="btn btn-vurgu btn-lg">Randevu Al</a>
+                    <a asp-controller="Hayvanlarim" asp-action="Index" class="btn btn-outline-light btn-lg">Hayvanlarım</a>
+                }
+                else if (User.IsInRole(Roller.Veteriner) || User.IsInRole(Roller.Admin))
+                {
+                    <a asp-controller="Randevular" asp-action="Index" class="btn btn-vurgu btn-lg">Randevuları Gör</a>
+                }
+                else
+                {
+                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-vurgu btn-lg">Randevu Al</a>
+                    <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-light btn-lg">Giriş Yap</a>
+                }
+            </div>
+        </div>
+
+        @if (Model.Klinik is not null)
+        {
+            <div class="col-lg-5">
+                <div class="anasayfa-bilgi rounded-3 p-4">
+                    <div class="mb-3">
+                        <div class="small text-uppercase opacity-75">Çalışma Saatleri</div>
+                        <div class="fs-5 fw-semibold">
+                            @Model.Klinik.AcilisSaati.ToString("HH:mm") - @Model.Klinik.KapanisSaati.ToString("HH:mm")
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Klinik.Telefon))
+                    {
+                        <div class="mb-3">
+                            <div class="small text-uppercase opacity-75">Telefon</div>
+                            @* tel: bağlantısı telefonda tıklanınca doğrudan arama başlatır *@
+                            <a href="tel:@Model.Klinik.Telefon" class="fs-5 fw-semibold text-white text-decoration-none">@Model.Klinik.Telefon</a>
+                        </div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.Klinik.Adres))
+                    {
+                        <div>
+                            <div class="small text-uppercase opacity-75">Adres</div>
+                            <div>@Model.Klinik.Adres</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</section>
+
+@* ---------- 2) Hizmetler ---------- *@
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+        <h2 class="mb-0">Hizmetlerimiz</h2>
+        <a asp-controller="Hizmetler" asp-action="Index">Tüm hizmetler ve fiyatlar &rarr;</a>
+    </div>
+
+    @if (Model.Hizmetler.Count == 0)
+    {
+        <p class="text-muted">Henüz hizmet eklenmemiş.</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+            @foreach (var hizmet in Model.Hizmetler)
+            {
+                <div class="col">
+                    <div class="card h-100 anasayfa-kart">
+                        <div class="card-body">
+                            <h5 class="card-title">@hizmet.Ad</h5>
+                            @if (!string.IsNullOrWhiteSpace(hizmet.Aciklama))
+                            {
+                                <p class="card-text text-muted">@hizmet.Aciklama</p>
+                            }
+                        </div>
+                        <div class="card-footer bg-transparent d-flex justify-content-between">
+                            <span class="text-muted">@hizmet.SureDakika dk</span>
+                            @* "N2": binlik ayraçlı, 2 ondalıklı sayı; Hizmetler sayfasıyla aynı biçim *@
+                            <span class="fw-semibold anasayfa-fiyat">@hizmet.Ucret.ToString("N2") ₺</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@* ---------- 3) Veteriner kadrosu ---------- *@
+<section class="mb-5">
+    <h2 class="mb-3">Veterinerlerimiz</h2>
+
+    @if (Model.Veterinerler.Count == 0)
+    {
+        <p class="text-muted">Henüz veteriner eklenmemiş.</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+            @foreach (var vet in Model.Veterinerler)
+            {
+                <div class="col">
+                    <div class="card h-100 text-center anasayfa-kart">
+                        <div class="card-body">
+                            @* Fotoğraf yerine ad ve soyadın baş harfleri (ör. Ayşe Yılmaz -> AY) *@
+                            <div class="anasayfa-avatar mx-auto mb-3">@vet.Ad[..1]@vet.Soyad[..1]</div>
+                            <h5 class="card-title mb-2">Vet. Hekim @vet.AdSoyad</h5>
+                            @foreach (var uzmanlik in vet.UzmanlikAlanlari.OrderBy(u => u.Ad))
+                            {
+                                <span class="badge rounded-pill text-bg-light border me-1 mb-1">@uzmanlik.Ad</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@* ---------- 4) Nasıl randevu alınır ---------- *@
+<section class="mb-5">
+    <h2 class="mb-3">Nasıl Randevu Alırım?</h2>
+    <div class="row row-cols-1 row-cols-md-3 g-3">
+        <div class="col">
+            <div class="anasayfa-adim h-100 p-4 rounded-3">
+                <div class="anasayfa-adim-no mb-2">1</div>
+                <h5>Üye olun</h5>
+                <p class="text-muted mb-0">Ad, e-posta ve şifrenizle birkaç saniyede hesap oluşturun.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="anasayfa-adim h-100 p-4 rounded-3">
+                <div class="anasayfa-adim-no mb-2">2</div>
+                <h5>Hayvanınızı ekleyin</h5>
+                <p class="text-muted mb-0">Evcil dostunuzun bilgilerini ve aşı kayıtlarını girin.</p>
+            </div>
+        </div>
+        <div class="col">
+            <div class="anasayfa-adim h-100 p-4 rounded-3">
+                <div class="anasayfa-adim-no mb-2">3</div>
+                <h5>Randevu alın</h5>
+                <p class="text-muted mb-0">Hizmeti, veterineri ve saati seçin; onaylanınca listenizde görün.</p>
+            </div>
+        </div>
+    </div>
+</section>
