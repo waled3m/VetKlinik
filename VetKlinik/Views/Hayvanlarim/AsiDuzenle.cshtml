@@ -1,0 +1,51 @@
+@model AsiKaydi
+@{
+    ViewData["Title"] = "Aşı Kaydını Düzenle";
+    // Aşı tarihi bugünden sonra seçilemesin (sunucu da kontrol eder).
+    var bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-1">Aşı Kaydını Düzenle</h2>
+        <p class="text-muted mb-4">@Model.EvcilHayvan?.Ad</p>
+
+        <form asp-action="AsiDuzenle" asp-route-id="@Model.Id" method="post">
+            @* Hangi kaydın düzenlendiğini sunucuya bildirmek için gizli alan *@
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+            <div class="mb-3">
+                <label asp-for="AsiAdi" class="form-label"></label>
+                <input asp-for="AsiAdi" class="form-control" />
+                <span asp-validation-for="AsiAdi" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="UygulamaTarihi" class="form-label"></label>
+                    <input asp-for="UygulamaTarihi" type="date" class="form-control" max="@bugun" />
+                    <span asp-validation-for="UygulamaTarihi" class="text-danger"></span>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="SonrakiDozTarihi" class="form-label">Sonraki Doz Tarihi (isteğe bağlı)</label>
+                    <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                    <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Not" class="form-label">Not (isteğe bağlı)</label>
+                <input asp-for="Not" class="form-control" />
+                <span asp-validation-for="Not" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

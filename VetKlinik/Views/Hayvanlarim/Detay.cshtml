@@ -56,7 +56,8 @@ else
                     <td>@asi.UygulamaTarihi.ToString("dd.MM.yyyy")</td>
                     <td>@(asi.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
                     <td class="text-muted">@asi.Not</td>
-                    <td class="text-end">
+                    <td class="text-end text-nowrap">
+                        <a asp-action="AsiDuzenle" asp-route-id="@asi.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
                         <form asp-action="AsiSil" asp-route-id="@asi.Id" method="post" class="d-inline"
                               onsubmit="return confirm('Bu aşı kaydı silinsin mi?');">
                             <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>

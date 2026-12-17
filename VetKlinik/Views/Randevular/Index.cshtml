@@ -103,6 +103,11 @@ else
                                     @(tamamlandi ? "Notu Gör / Düzenle" : "Muayene Notu Yaz")
                                 </a>
                             }
+                            @* Silme sadece admin içindir; önce onay sayfası açılır *@
+                            @if (adminMi)
+                            {
+                                <a asp-action="Sil" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-secondary">Sil</a>
+                            }
                         </td>
                     </tr>
                 }

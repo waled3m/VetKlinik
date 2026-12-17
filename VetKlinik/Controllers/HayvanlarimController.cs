@@ -202,15 +202,72 @@ public class HayvanlarimController : Controller
         return RedirectToAction(nameof(Detay), new { id = hayvanId });
     }
 
+    // GET: /Hayvanlarim/AsiDuzenle/5
+    [HttpGet]
+    public async Task<IActionResult> AsiDuzenle(int id)
+    {
+        // Include: sayfanın başlığında hayvanın adı da gösterilir.
+        var asi = await SahibinAsiKayitlari()
+            .AsNoTracking()
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (asi is null)
+        {
+            return NotFound();
+        }
+        return View(asi);
+    }
+
+    // POST: /Hayvanlarim/AsiDuzenle/5
+    // [Bind]: formdan sadece bu alanlar alınır; aşının hangi hayvana ait olduğu (EvcilHayvanId) formla değiştirilemez.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AsiDuzenle(int id, [Bind("Id,AsiAdi,UygulamaTarihi,SonrakiDozTarihi,Not")] AsiKaydi form)
+    {
+        // Adresteki id ile formdaki id aynı olmalı.
+        if (id != form.Id)
+        {
+            return BadRequest();
+        }
+
+        var asi = await SahibinAsiKayitlari()
+            .Include(a => a.EvcilHayvan)
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (asi is null)
+        {
+            return NotFound();
+        }
+
+        AsiTarihleriKontrolu(form);
+
+        if (!ModelState.IsValid)
+        {
+            // Form hatalarla tekrar gösterilirken hayvanın adı ve "Vazgeç" bağlantısı için.
+            form.EvcilHayvanId = asi.EvcilHayvanId;
+            form.EvcilHayvan = asi.EvcilHayvan;
+            return View(form);
+        }
+
+        // Veritabanından gelen kaydı formdaki değerlerle güncelle; SaveChanges sadece değişen alanları yazar.
+        asi.AsiAdi = form.AsiAdi;
+        asi.UygulamaTarihi = form.UygulamaTarihi;
+        asi.SonrakiDozTarihi = form.SonrakiDozTarihi;
+        asi.Not = form.Not;
+        await _db.SaveChangesAsync();
+
+        TempData["Basari"] = $"\"{asi.AsiAdi}\" aşı kaydı güncellendi.";
+        return RedirectToAction(nameof(Detay), new { id = asi.EvcilHayvanId });
+    }
+
     // POST: /Hayvanlarim/AsiSil/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AsiSil(int id)
     {
         // Aşının hayvanı, giriş yapan kullanıcıya ait mi? Tek sorguda kontrol ediyoruz.
-        var sahipId = _kullaniciYoneticisi.GetUserId(User);
-        var asi = await _db.AsiKayitlari
-            .FirstOrDefaultAsync(a => a.Id == id && a.EvcilHayvan!.SahipId == sahipId);
+        var asi = await SahibinAsiKayitlari().FirstOrDefaultAsync(a => a.Id == id);
 
         if (asi is null)
         {
@@ -231,6 +288,13 @@ public class HayvanlarimController : Controller
     {
         var sahipId = _kullaniciYoneticisi.GetUserId(User);
         return _db.EvcilHayvanlar.Where(e => e.SahipId == sahipId);
+    }
+
+    // Sadece giriş yapan kullanıcının hayvanlarına ait aşı kayıtları (aşı düzenleme ve silme bunu kullanır).
+    private IQueryable<AsiKaydi> SahibinAsiKayitlari()
+    {
+        var sahipId = _kullaniciYoneticisi.GetUserId(User);
+        return _db.AsiKayitlari.Where(a => a.EvcilHayvan!.SahipId == sahipId);
     }
 
     private static DateOnly BugunTarihi() => DateOnly.FromDateTime(DateTime.Today);

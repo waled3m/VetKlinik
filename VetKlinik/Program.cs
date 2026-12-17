@@ -1,4 +1,8 @@
 using System.Globalization;
+using System.Text.Encodings.Web;
+using System.Text.Unicode;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -38,13 +42,24 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
     // Girişten sonra dönülecek sayfa adresi bu isimle gönderilir (/Hesap/Giris?donusUrl=/Admin).
     options.ReturnUrlParameter = "donusUrl";
+
+    // REST API (/api/...) isteklerinde giriş sayfasına yönlendirme yapılmaz, HTTP durum kodu döner:
+    // API'yi çağıran program (JavaScript, Postman, MCP istemcisi) HTML sayfa değil, 401 veya 403 bekler.
+    options.Events.OnRedirectToLogin = context => ApiIsteginseKodDon(context, StatusCodes.Status401Unauthorized);
+    options.Events.OnRedirectToAccessDenied = context => ApiIsteginseKodDon(context, StatusCodes.Status403Forbidden);
 });
 
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews()
+    // API cevaplarında Türkçe harfler "ş" gibi kaçış kodlarına çevrilmesin, "ş" olarak yazılsın.
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All));
 
 // Randevu iş kuralları servisi. Scoped: her HTTP isteği için bir örnek (AppDbContext gibi).
 // Controller'lar IRandevuServisi ister, ASP.NET Core onlara RandevuServisi verir.
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+
+// Evcil hayvan işlemleri (aşı takvimi) servisi; REST API ve MCP aynı servisi kullanır.
+builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
 
 // Uygulama dili/kültürü: Türkçe (tr-TR). Bilgisayarın Windows dili ne olursa olsun aynı çalışsın diye sabitliyoruz.
 // Tek değişiklik: ondalık ayırıcı nokta (.). Çünkü tarayıcının sayı kutusu (input type="number")
@@ -100,3 +115,17 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+// İstek /api ile başlıyorsa sadece durum kodunu (401/403) ayarla; değilse normal sayfa yönlendirmesini yap.
+static Task ApiIsteginseKodDon(RedirectContext<CookieAuthenticationOptions> context, int durumKodu)
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.StatusCode = durumKodu;
+    }
+    else
+    {
+        context.Response.Redirect(context.RedirectUri);
+    }
+    return Task.CompletedTask;
+}

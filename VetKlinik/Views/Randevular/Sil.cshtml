@@ -1,0 +1,41 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevuyu Sil";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <h2 class="mb-4">Randevuyu Sil</h2>
+
+        <dl class="row">
+            <dt class="col-sm-4">Tarih / Saat</dt>
+            <dd class="col-sm-8">
+                @Model.BaslangicZamani.ToString("dd.MM.yyyy") @Gunler.TurkceAd(Model.BaslangicZamani.DayOfWeek),
+                @Model.BaslangicZamani.ToString("HH:mm") - @Model.BitisZamani.ToString("HH:mm")
+            </dd>
+            <dt class="col-sm-4">Hayvan / Sahibi</dt>
+            <dd class="col-sm-8">@Model.EvcilHayvan?.Ad / @Model.EvcilHayvan?.Sahip?.AdSoyad</dd>
+            <dt class="col-sm-4">Veteriner</dt>
+            <dd class="col-sm-8">@Model.Veteriner?.AdSoyad</dd>
+            <dt class="col-sm-4">Hizmet</dt>
+            <dd class="col-sm-8">@Model.Hizmet?.Ad (@Model.SureDakika dk, @Model.Ucret.ToString("N2") ₺)</dd>
+            <dt class="col-sm-4">Durum</dt>
+            <dd class="col-sm-8"><partial name="_DurumRozeti" model="Model.Durum" /></dd>
+        </dl>
+
+        @* Muayene notu olan randevu silinirse hayvanın muayene geçmişinden de çıkar; admini uyarıyoruz. *@
+        @if (!string.IsNullOrWhiteSpace(Model.MuayeneNotu))
+        {
+            <div class="alert alert-warning">
+                Bu randevunun <strong>muayene notu</strong> var. Randevu silinirse not da silinir ve
+                hayvanın muayene geçmişinde artık görünmez.
+            </div>
+        }
+
+        <div class="alert alert-danger">Bu randevuyu silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</div>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, Sil</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>

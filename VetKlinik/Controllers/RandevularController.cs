@@ -127,6 +127,33 @@ public class RandevularController : Controller
         return View(form);
     }
 
+    // GET: /Randevular/Sil/5  -> silmeden önce onay sayfası
+    // Sınıftaki [Authorize] (Admin veya Veteriner) + buradaki [Authorize] (Admin) = sadece admin silebilir.
+    [HttpGet]
+    [Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var randevu = await _randevuServisi.GetirAsync(id);
+        if (randevu is null)
+        {
+            return NotFound();
+        }
+        return View(randevu);
+    }
+
+    // POST: /Randevular/Sil/5
+    // ActionName("Sil"): GET ve POST metotlarının parametreleri aynı (int id) olduğu için C#'ta adları farklı,
+    // ama adres yine /Randevular/Sil olarak kalır.
+    [HttpPost, ActionName("Sil")]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> SilOnaylandi(int id)
+    {
+        var sonuc = await _randevuServisi.SilAsync(id);
+        SonucuBildir(sonuc, "Randevu silindi.");
+        return RedirectToAction(nameof(Index));
+    }
+
     // ==================== Yardımcı metotlar ====================
 
     // Giriş yapan kullanıcının hesabına bağlı Veteriner kaydının Id'si (bağlı kayıt yoksa null).

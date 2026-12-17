@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models;
+using VetKlinik.Models.Dtos;
 using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Services;
@@ -16,6 +17,9 @@ public class RandevuServisi : IRandevuServisi
     // Aynı anda iki kişi aynı saate randevu almaya çalışırsa ikisi de "boş" görüp kaydedebilirdi.
     // Bu kilit, randevu oluşturma işlemini sırayla (birer birer) yaptırır. Tek sunucu için yeterli.
     private static readonly SemaphoreSlim OlusturmaKilidi = new(1, 1);
+
+    // Boş saatler kaç dakikada bir listelenir: 09:00, 09:15, 09:30 ...
+    private const int SaatAraligiDakika = 15;
 
     private readonly AppDbContext _db;
 
@@ -158,6 +162,72 @@ public class RandevuServisi : IRandevuServisi
         return IslemSonucu.Tamam();
     }
 
+    public async Task<IslemSonucu<List<UygunVeterinerDto>>> UygunSaatlerAsync(int hizmetId, DateOnly tarih)
+    {
+        if (tarih < DateOnly.FromDateTime(DateTime.Today))
+        {
+            return IslemSonucu<List<UygunVeterinerDto>>.Hatali("Geçmiş bir tarih için uygun saat aranamaz.");
+        }
+
+        var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId);
+        if (hizmet is null)
+        {
+            return IslemSonucu<List<UygunVeterinerDto>>.Hatali("Hizmet bulunamadı.");
+        }
+
+        var gun = tarih.ToDateTime(TimeOnly.MinValue); // seçilen günün 00:00'ı
+        var haftaGunu = gun.DayOfWeek;                 // ör. Pazartesi
+
+        // LINQ: bu hizmeti veren VE o haftanın gününde çalışma saati olan veterinerler.
+        var veterinerler = await _db.Veterinerler
+            .AsNoTracking()
+            .Include(v => v.MusaitlikSaatleri)
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId)
+                        && v.MusaitlikSaatleri.Any(m => m.Gun == haftaGunu))
+            .OrderBy(v => v.Ad).ThenBy(v => v.Soyad)
+            .ToListAsync();
+
+        // Bu veterinerlerin o günkü aktif (bekleyen + onaylı) randevuları tek sorguda gelir.
+        var veterinerIdleri = veterinerler.Select(v => v.Id).ToList();
+        var gununRandevulari = await GunlukAktifRandevular(gun, r => veterinerIdleri.Contains(r.VeterinerId));
+
+        var sonuc = new List<UygunVeterinerDto>();
+        foreach (var veteriner in veterinerler)
+        {
+            var veterinerinRandevulari = gununRandevulari.Where(r => r.VeterinerId == veteriner.Id).ToList();
+            var bosSaatler = new List<string>();
+
+            // Veterinerin o günkü her çalışma aralığında 15'er dakika ilerleyerek aday saatleri dene.
+            // Örn: 09:00-12:00 aralığı ve 45 dakikalık hizmet -> 09:00, 09:15 ... 11:15 (11:15 + 45 dk = 12:00).
+            foreach (var aralik in veteriner.MusaitlikSaatleri.Where(m => m.Gun == haftaGunu).OrderBy(m => m.BaslangicSaati))
+            {
+                var aday = gun.Add(aralik.BaslangicSaati.ToTimeSpan());
+                var aralikSonu = gun.Add(aralik.BitisSaati.ToTimeSpan());
+
+                while (aday.AddMinutes(hizmet.SureDakika) <= aralikSonu)
+                {
+                    var bitis = aday.AddMinutes(hizmet.SureDakika);
+
+                    // Randevu almadaki kuralların aynısı: saat geçmemiş olmalı ve başka randevuyla çakışmamalı.
+                    if (aday > DateTime.Now && !veterinerinRandevulari.Any(r => Cakisiyor(r, aday, bitis)))
+                    {
+                        bosSaatler.Add(aday.ToString("HH:mm"));
+                    }
+
+                    aday = aday.AddMinutes(SaatAraligiDakika);
+                }
+            }
+
+            // Hiç boş saati olmayan veteriner listede gösterilmez.
+            if (bosSaatler.Count > 0)
+            {
+                sonuc.Add(new UygunVeterinerDto(veteriner.Id, veteriner.AdSoyad, bosSaatler));
+            }
+        }
+
+        return IslemSonucu<List<UygunVeterinerDto>>.Tamam(sonuc);
+    }
+
     // ==================== Klinik tarafı (Admin / Veteriner) ====================
 
     public async Task<List<Randevu>> ListeleAsync(int? veterinerId, RandevuDurumu? durum)
@@ -284,6 +354,19 @@ public class RandevuServisi : IRandevuServisi
             .Where(r => r.EvcilHayvanId == evcilHayvanId && r.Durum == RandevuDurumu.Tamamlandi)
             .OrderByDescending(r => r.BaslangicZamani)
             .ToListAsync();
+    }
+
+    public async Task<IslemSonucu> SilAsync(int randevuId)
+    {
+        var randevu = await _db.Randevular.FindAsync(randevuId);
+        if (randevu is null)
+        {
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+        }
+
+        _db.Randevular.Remove(randevu);
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
     }
 
     // Onaylama ve reddetmenin ortak kuralları: randevu, işlemi yapanın yetkisinde ve "Bekliyor" durumunda olmalı.

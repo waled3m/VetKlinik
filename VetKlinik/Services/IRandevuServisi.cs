@@ -1,4 +1,5 @@
 using VetKlinik.Models;
+using VetKlinik.Models.Dtos;
 using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Services;
@@ -21,6 +22,11 @@ public interface IRandevuServisi
 
     // Hayvan sahibi kendi randevusunu iptal eder.
     Task<IslemSonucu> IptalEtAsync(int randevuId, string sahipId);
+
+    // Seçilen hizmet için, verilen günde boş saati olan veterinerler ve boş başlangıç saatleri.
+    // REST API (GET /api/hizmetler/{id}/uygun-saatler) ve MCP aracı (uygun_saatler) bu metodu kullanır.
+    // Hizmet yoksa veya tarih geçmişteyse hata döner.
+    Task<IslemSonucu<List<UygunVeterinerDto>>> UygunSaatlerAsync(int hizmetId, DateOnly tarih);
 
     // ---------- Klinik tarafı (Admin / Veteriner) işlemleri ----------
     // veterinerId parametresi "kimin adına" sorusunun cevabıdır:
@@ -47,4 +53,7 @@ public interface IRandevuServisi
     // Hayvanın tamamlanmış muayeneleri (muayene geçmişi), yeniden eskiye.
     // Hayvanın kime ait olduğu kontrolü çağıran tarafta yapılır.
     Task<List<Randevu>> MuayeneGecmisiAsync(int evcilHayvanId);
+
+    // Randevuyu veritabanından tamamen siler (sadece admin kullanır).
+    Task<IslemSonucu> SilAsync(int randevuId);
 }
