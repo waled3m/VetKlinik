@@ -1,0 +1,125 @@
+@model VetKlinik.Models.ViewModels.McpErisimiViewModel
+@{
+    ViewData["Title"] = "Yapay Zekâ Asistanı (MCP)";
+}
+
+<h2>Yapay Zekâ Asistanı (MCP)</h2>
+<p class="lead">
+    Claude Desktop, VS Code veya MCP Inspector gibi bir yapay zekâ asistanını hesabınıza bağlayın;
+    asistana "Pamuk'un bir sonraki aşısı ne zaman?" diye sorun, boş saatleri öğrenin, randevu alın.
+</p>
+
+@if (Model.YeniAnahtar is not null)
+{
+    <div class="alert alert-success" role="alert">
+        <h5 class="alert-heading">Yeni anahtarınız oluşturuldu</h5>
+        <p class="mb-2">
+            Bu anahtar <strong>sadece şimdi</strong> gösterilir; kopyalayıp asistanınızın ayarlarına yapıştırın.
+            Anahtarı kimseyle paylaşmayın: anahtarı bilen, hesabınız adına randevu alabilir.
+        </p>
+        <div class="input-group">
+            <input id="yeniAnahtar" type="text" class="form-control font-monospace" value="@Model.YeniAnahtar" readonly />
+            <button id="kopyalaButonu" type="button" class="btn btn-outline-secondary">Kopyala</button>
+        </div>
+    </div>
+}
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Erişim anahtarı</h5>
+                @if (Model.AnahtarTarihi is DateTime tarih)
+                {
+                    <p class="mb-1">Aktif bir anahtarınız var (oluşturulma: @tarih.ToString("dd.MM.yyyy HH:mm")).</p>
+                    <p class="text-muted small">
+                        Anahtarınızı kaybettiyseniz yeni anahtar oluşturun; eski anahtar hemen geçersiz olur.
+                    </p>
+                }
+                else
+                {
+                    <p>Henüz bir anahtarınız yok.</p>
+                }
+
+                <div class="d-flex flex-wrap gap-2">
+                    <form asp-action="AnahtarOlustur" method="post">
+                        <button type="submit" class="btn btn-primary">
+                            @(Model.AnahtarTarihi is null ? "Anahtar Oluştur" : "Yeni Anahtar Oluştur")
+                        </button>
+                    </form>
+                    @if (Model.AnahtarTarihi is not null)
+                    {
+                        <form asp-action="AnahtarSil" method="post"
+                              onsubmit="return confirm('Anahtar iptal edilsin mi? Bu anahtarı kullanan asistan hesabınıza erişemez.');">
+                            <button type="submit" class="btn btn-outline-danger">Anahtarı İptal Et</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h5 class="card-title">Bağlantı bilgileri</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Sunucu adresi</dt>
+                    <dd class="col-sm-8"><code>@Model.SunucuAdresi</code></dd>
+
+                    <dt class="col-sm-4">Bağlantı türü</dt>
+                    <dd class="col-sm-8">Streamable HTTP</dd>
+
+                    <dt class="col-sm-4">Başlık (header)</dt>
+                    <dd class="col-sm-8"><code>Authorization: Bearer &lt;anahtarınız&gt;</code></dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h4>Asistanın kullanabildiği araçlar</h4>
+<table class="table align-middle">
+    <thead>
+        <tr>
+            <th>Araç</th>
+            <th>Ne yapar?</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>hizmetleri_listele()</code></td>
+            <td>Klinik hizmetlerini Id, süre ve ücretleriyle listeler.</td>
+        </tr>
+        <tr>
+            <td><code>uygun_saatler(hizmetId, tarih)</code></td>
+            <td>O gün boş olan hekimleri ve boş saatleri listeler.</td>
+        </tr>
+        <tr>
+            <td><code>asi_takvimi(hayvanAdi)</code></td>
+            <td>Hayvanınızın geçmiş ve yaklaşan aşılarını gösterir.</td>
+        </tr>
+        <tr>
+            <td><code>randevu_olustur(hayvanAdi, hizmetId, veterinerId, baslangicZamani)</code></td>
+            <td>"Bekliyor" durumunda randevu oluşturur; saat doluysa nedenini açıklar.</td>
+        </tr>
+    </tbody>
+</table>
+<p class="text-muted small">Asistan sadece sizin hayvanlarınızı görebilir ve sadece sizin adınıza randevu alabilir.</p>
+
+@section Scripts {
+    <script>
+        // "Kopyala" düğmesi: anahtarı panoya kopyalar.
+        document.getElementById('kopyalaButonu')?.addEventListener('click', async function () {
+            const kutu = document.getElementById('yeniAnahtar');
+            kutu.select();
+            try {
+                await navigator.clipboard.writeText(kutu.value);
+                this.textContent = 'Kopyalandı';
+            } catch {
+                // Tarayıcı panoya yazma izni vermezse eski yöntem: seçili metni kopyala.
+                this.textContent = document.execCommand('copy') ? 'Kopyalandı' : 'Ctrl+C ile kopyalayın';
+            }
+        });
+    </script>
+}

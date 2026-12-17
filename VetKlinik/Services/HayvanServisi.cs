@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Models.Dtos;
@@ -7,6 +8,8 @@ namespace VetKlinik.Services;
 // IHayvanServisi'nin EF Core ile çalışan hali. Program.cs'te AddScoped ile kaydedilir.
 public class HayvanServisi : IHayvanServisi
 {
+    private static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
+
     private readonly AppDbContext _db;
 
     public HayvanServisi(AppDbContext db)
@@ -48,5 +51,47 @@ public class HayvanServisi : IHayvanServisi
             .ToList();
 
         return new AsiTakvimiDto(hayvan.Id, hayvan.Ad, gecmis, yaklasan);
+    }
+
+    public async Task<IslemSonucu<int>> AdlaHayvanBulAsync(string sahipId, string hayvanAdi)
+    {
+        var aranan = (hayvanAdi ?? "").Trim();
+        if (aranan.Length == 0)
+        {
+            return IslemSonucu<int>.Hatali("Hayvan adı boş olamaz.");
+        }
+
+        // Sahibin hayvanları (az sayıda) çekilir ve karşılaştırma C#'ta yapılır:
+        // SQLite'ın lower() fonksiyonu Türkçe harfleri (Ç, Ş, İ ...) küçültmez.
+        var hayvanlar = await _db.EvcilHayvanlar
+            .AsNoTracking()
+            .Where(e => e.SahipId == sahipId)
+            .Select(e => new { e.Id, e.Ad })
+            .ToListAsync();
+
+        if (hayvanlar.Count == 0)
+        {
+            return IslemSonucu<int>.Hatali("Kayıtlı hayvanınız yok. Önce web sitesindeki \"Hayvanlarım\" sayfasından hayvan ekleyin.");
+        }
+
+        // Türkçe kurallarıyla, büyük/küçük harf farkı gözetmeden: "pamuk" = "PAMUK", "karabaş" = "KARABAŞ".
+        var eslesenler = hayvanlar
+            .Where(h => string.Compare(h.Ad.Trim(), aranan, Turkce, CompareOptions.IgnoreCase) == 0)
+            .ToList();
+
+        if (eslesenler.Count == 1)
+        {
+            return IslemSonucu<int>.Tamam(eslesenler[0].Id);
+        }
+
+        if (eslesenler.Count > 1)
+        {
+            return IslemSonucu<int>.Hatali(
+                $"\"{aranan}\" adında birden fazla hayvanınız var. Lütfen web sitesinden birinin adını değiştirin.");
+        }
+
+        var adlar = hayvanlar.Select(h => h.Ad).Order(StringComparer.Create(Turkce, ignoreCase: true));
+        return IslemSonucu<int>.Hatali(
+            $"\"{aranan}\" adında bir hayvanınız bulunamadı. Kayıtlı hayvanlarınız: {string.Join(", ", adlar)}.");
     }
 }

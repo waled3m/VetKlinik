@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VetKlinik.Models;
 using VetKlinik.Models.Dtos;
-using VetKlinik.Models.Enums;
 using VetKlinik.Services;
 
 namespace VetKlinik.Controllers.Api;
@@ -44,7 +43,7 @@ public class RandevularApiController : ControllerBase
         var randevu = await _randevuServisi.GetirAsync(sonuc.Veri!.Id);
 
         // CreatedAtAction: 201 durum kodu + Location: /api/randevular/{id} başlığı + randevunun kendisi.
-        return CreatedAtAction(nameof(Getir), new { id = randevu!.Id }, DtoyaCevir(randevu));
+        return CreatedAtAction(nameof(Getir), new { id = randevu!.Id }, RandevuDto.Randevudan(randevu));
     }
 
     // GET /api/randevular/12  -> kendi randevusu; yoksa veya başkasınınsa 404
@@ -57,18 +56,8 @@ public class RandevularApiController : ControllerBase
             return Problem(detail: "Randevu bulunamadı.", statusCode: StatusCodes.Status404NotFound);
         }
 
-        return DtoyaCevir(randevu);
+        return RandevuDto.Randevudan(randevu);
     }
 
     private string KullaniciId() => _kullaniciYoneticisi.GetUserId(User)!;
-
-    private static RandevuDto DtoyaCevir(Randevu r) => new(
-        r.Id,
-        r.EvcilHayvan?.Ad ?? "",
-        r.Veteriner?.AdSoyad ?? "",
-        r.Hizmet?.Ad ?? "",
-        r.BaslangicZamani,
-        r.SureDakika,
-        r.Ucret,
-        r.Durum.GorunenAd());
 }

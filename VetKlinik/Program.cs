@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using ModelContextProtocol.Protocol;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Models;
 using VetKlinik.Services;
 
@@ -61,6 +63,37 @@ builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 // Evcil hayvan işlemleri (aşı takvimi) servisi; REST API ve MCP aynı servisi kullanır.
 builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
 
+// ---------- MCP (Model Context Protocol) sunucusu ----------
+// Yapay zekâ asistanları /mcp adresine bağlanır ve Mcp/VetKlinikMcpAraclari.cs'teki araçları çağırır.
+
+// Kişisel MCP anahtarı oluşturma/doğrulama servisi.
+builder.Services.AddScoped<IMcpAnahtarServisi, McpAnahtarServisi>();
+
+// İkinci kimlik doğrulama yöntemi: MCP istemcisi çerez kullanamaz, "Authorization: Bearer <anahtar>" başlığı gönderir.
+// (Web sitesinin varsayılan yöntemi yine çerezdir; bu yöntem sadece aşağıdaki politikayla /mcp'de kullanılır.)
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtarDogrulayici>(McpAnahtarDogrulayici.SemaAdi, null);
+
+// /mcp ucunun kuralı (policy): MCP anahtarıyla gelmiş ve rolü Uye (hayvan sahibi) olan kullanıcı.
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy(McpAnahtarDogrulayici.PolitikaAdi, politika => politika
+        .AddAuthenticationSchemes(McpAnahtarDogrulayici.SemaAdi)
+        .RequireRole(Roller.Uye)));
+
+builder.Services.AddMcpServer(options =>
+    {
+        options.ServerInfo = new Implementation { Name = "VetKlinik", Version = "1.0.0" };
+        // Bağlanan asistana verilen kısa kullanım bilgisi.
+        options.ServerInstructions =
+            "VetKlinik veteriner kliniği. Araçlar, MCP anahtarının sahibi olan hayvan sahibi adına çalışır. " +
+            "Randevu için sıra: hizmetleri_listele -> uygun_saatler -> randevu_olustur. " +
+            "Tarihler yyyy-MM-dd, saatler 24 saat biçimindedir (ör. 2026-12-21T14:30).";
+    })
+    // Streamable HTTP: istemci her mesajı POST /mcp ile gönderir.
+    // Stateless: sunucu istekler arasında oturum tutmaz, her istek kendi başına (kendi kimliğiyle) işlenir.
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithTools<VetKlinikMcpAraclari>();
+
 // Uygulama dili/kültürü: Türkçe (tr-TR). Bilgisayarın Windows dili ne olursa olsun aynı çalışsın diye sabitliyoruz.
 // Tek değişiklik: ondalık ayırıcı nokta (.). Çünkü tarayıcının sayı kutusu (input type="number")
 // ücreti her zaman "1500.50" diye gönderir; Türkçe kültürde nokta binlik ayırıcı olduğundan
@@ -113,6 +146,8 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// MCP ucu: /mcp. Anahtarsız veya geçersiz anahtarlı istek 401, Uye olmayan kullanıcı 403 alır.
+app.MapMcp("/mcp").RequireAuthorization(McpAnahtarDogrulayici.PolitikaAdi);
 
 app.Run();
 

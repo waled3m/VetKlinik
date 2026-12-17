@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using VetKlinik.Models.Enums;
 
 namespace VetKlinik.Models.Dtos;
 
@@ -27,7 +28,20 @@ public record YaklasanAsiDto(string AsiAdi, DateOnly Tarih, int KalanGun);
 public record AsiTakvimiDto(int HayvanId, string HayvanAdi, List<AsiDto> GecmisAsilar, List<YaklasanAsiDto> YaklasanAsilar);
 
 public record RandevuDto(int Id, string HayvanAdi, string VeterinerAdi, string HizmetAdi,
-                         DateTime BaslangicZamani, int SureDakika, decimal Ucret, string Durum);
+                         DateTime BaslangicZamani, int SureDakika, decimal Ucret, string Durum)
+{
+    // Randevu (entity) -> RandevuDto dönüşümü tek yerde: REST API ve MCP aracı bu metodu kullanır.
+    // Randevu, hayvan/veteriner/hizmet ilişkileriyle okunmuş olmalı (IRandevuServisi.GetirAsync gibi).
+    public static RandevuDto Randevudan(Randevu r) => new(
+        r.Id,
+        r.EvcilHayvan?.Ad ?? "",
+        r.Veteriner?.AdSoyad ?? "",
+        r.Hizmet?.Ad ?? "",
+        r.BaslangicZamani,
+        r.SureDakika,
+        r.Ucret,
+        r.Durum.GorunenAd());
+}
 
 // Hizmet türüne göre rapor satırı: kaç randevu var, kaçı tamamlandı, tamamlananlardan ne kadar ciro yapıldı.
 public record HizmetRaporDto(int HizmetId, string HizmetAdi, int RandevuSayisi, int TamamlananSayisi, decimal Ciro);
