@@ -3,7 +3,7 @@ using VetKlinik.Models;
 namespace VetKlinik.Services;
 
 // MCP erişim anahtarı: hayvan sahibinin yapay zekâ asistanını (MCP istemcisi) kendi hesabına bağladığı kişisel anahtar.
-// Web sitesi giriş için çerez (cookie) kullanır; MCP istemcisi (Claude Desktop, VS Code, MCP Inspector) çerez
+// Web sitesi giriş için çerez (cookie) kullanır; MCP istemcisi (VS Code, MCP Inspector vb.) çerez
 // kullanamaz, her isteğe "Authorization: Bearer <anahtar>" başlığını ekler.
 public interface IMcpAnahtarServisi
 {

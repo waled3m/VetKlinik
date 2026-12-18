@@ -424,7 +424,7 @@ GET /api/veterinerler/99
 
 ## MCP Sunucusu (Yapay Zekâ Araçları)
 
-Uygulama, yapay zekâ asistanlarının (Claude, VS Code Copilot, MCP Inspector...) bağlanabildiği bir **MCP (Model Context Protocol)** sunucusu içerir. Kullanıcı asistana "Pamuk'un bir sonraki aşısı ne zaman?" diye sorar; asistan `asi_takvimi` aracını çağırır ve cevabı kullanıcının kendi verisinden verir.
+Uygulama, yapay zekâ asistanlarının (VS Code, MCP Inspector gibi MCP istemcileri) bağlanabildiği bir **MCP (Model Context Protocol)** sunucusu içerir. Kullanıcı asistana "Pamuk'un bir sonraki aşısı ne zaman?" diye sorar; asistan `asi_takvimi` aracını çağırır ve cevabı kullanıcının kendi verisinden verir.
 
 | Bilgi | Değer |
 |---|---|

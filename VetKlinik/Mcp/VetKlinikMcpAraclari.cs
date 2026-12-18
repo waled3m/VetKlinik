@@ -14,7 +14,7 @@ using VetKlinik.Services;
 
 namespace VetKlinik.Mcp;
 
-// MCP (Model Context Protocol) araçları: yapay zekâ asistanının (Claude Desktop, VS Code, MCP Inspector)
+// MCP (Model Context Protocol) araçları: yapay zekâ asistanının (MCP istemcisi: VS Code, MCP Inspector vb.)
 // çağırabildiği fonksiyonlar. Asistan, [Description] metinlerini okuyarak hangi aracı ne zaman ve hangi
 // değerlerle çağıracağına kendisi karar verir; bu yüzden açıklamalar önemlidir.
 //
