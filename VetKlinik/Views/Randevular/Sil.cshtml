@@ -18,7 +18,7 @@
             <dt class="col-sm-4">Veteriner</dt>
             <dd class="col-sm-8">@Model.Veteriner?.AdSoyad</dd>
             <dt class="col-sm-4">Hizmet</dt>
-            <dd class="col-sm-8">@Model.Hizmet?.Ad (@Model.SureDakika dk, @Model.Ucret.ToString("N2") ₺)</dd>
+            <dd class="col-sm-8">@Model.Hizmet?.Ad (@Model.SureDakika dk, @Model.Ucret.TL())</dd>
             <dt class="col-sm-4">Durum</dt>
             <dd class="col-sm-8"><partial name="_DurumRozeti" model="Model.Durum" /></dd>
         </dl>

@@ -1,0 +1,39 @@
+@*
+    SVG ikon kütüphanesi. _Layout her sayfanın başına bir kez ekler; ekranda görünmez (.svg-kutuphane).
+    Her ikon bir <symbol id="..."> olarak tanımlanır ve sayfalarda şöyle kullanılır:
+        <svg class="ikon" width="20" height="20"><use href="#pati" /></svg>
+    Böylece ikon dosyası / harici kütüphane gerekmez; rengi yazı renginden (currentColor) gelir.
+*@
+<svg class="svg-kutuphane" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    @* Pati: logo ve süslemeler *@
+    <symbol id="pati" viewBox="0 0 64 64">
+        <ellipse cx="15" cy="27" rx="6.5" ry="8.5" transform="rotate(-20 15 27)" />
+        <ellipse cx="26" cy="14" rx="6.5" ry="8.5" transform="rotate(-8 26 14)" />
+        <ellipse cx="38" cy="14" rx="6.5" ry="8.5" transform="rotate(8 38 14)" />
+        <ellipse cx="49" cy="27" rx="6.5" ry="8.5" transform="rotate(20 49 27)" />
+        <path d="M32 32c-8.5 0-17 10.5-17 18.5 0 5.2 3.8 8.5 9 8.5 4 0 5.4-2 8-2s4 2 8 2c5.2 0 9-3.3 9-8.5C49 42.5 40.5 32 32 32z" />
+    </symbol>
+    @* Saat (çalışma saatleri, hizmet süresi) *@
+    <symbol id="saat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3.5 2" />
+    </symbol>
+    @* Telefon *@
+    <symbol id="telefon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+        <path d="M10.5 18h3" />
+    </symbol>
+    @* Konum (adres) *@
+    <symbol id="konum" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21.5s-7-6.1-7-11.5a7 7 0 0 1 14 0c0 5.4-7 11.5-7 11.5z" />
+        <circle cx="12" cy="10" r="2.5" />
+    </symbol>
+    @* Onay işareti (tik) *@
+    <symbol id="tik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </symbol>
+    @* Sağ ok *@
+    <symbol id="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+    </symbol>
+</svg>

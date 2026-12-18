@@ -38,10 +38,13 @@ public class HayvanServisi : IHayvanServisi
             .Select(a => new AsiDto(a.AsiAdi, a.UygulamaTarihi, a.SonrakiDozTarihi, a.Not))
             .ToList();
 
-        // Yaklaşan aşılar: sonraki doz tarihi bugün veya ileride olanlar, en yakını en üstte.
-        // (Sonraki doz tarihi boş olan aşı burada yer almaz.)
+        // Yaklaşan aşılar: her aşının SADECE en son yapılan kaydına bakılır. Örn: kuduz aşısı yenilendiyse eski kaydın
+        // "sonraki doz" tarihi artık geçersizdir (o doz yapıldı); geçerli olan yeni kaydın tarihidir.
+        // Sonra: sonraki doz tarihi bugün veya ileride olanlar, en yakını en üstte. (Sonraki doz tarihi boş olan aşı yer almaz.)
         // DayNumber: tarihin gün sayısı; iki tarihin farkı = aradaki gün sayısı.
         var yaklasan = hayvan.AsiKayitlari
+            .GroupBy(a => a.AsiAdi.Trim().ToLower(Turkce)) // aynı aşının kayıtları bir grupta ("Kuduz" = "kuduz")
+            .Select(g => g.MaxBy(a => a.UygulamaTarihi)!)   // her gruptan en son yapılan kayıt
             .Where(a => a.SonrakiDozTarihi >= bugun)
             .OrderBy(a => a.SonrakiDozTarihi)
             .Select(a => new YaklasanAsiDto(

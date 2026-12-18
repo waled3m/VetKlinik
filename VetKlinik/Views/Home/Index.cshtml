@@ -6,8 +6,17 @@
 
 @* ---------- 1) Karşılama bölümü (hero) ---------- *@
 <section class="anasayfa-hero rounded-4 p-4 p-md-5 mb-5">
+    @* Süsleme: yavaşça süzülen yarı saydam pati izleri (ekran okuyucular atlar: aria-hidden) *@
+    <svg class="hero-pati hero-pati-1" aria-hidden="true"><use href="#pati" /></svg>
+    <svg class="hero-pati hero-pati-2" aria-hidden="true"><use href="#pati" /></svg>
+    <svg class="hero-pati hero-pati-3" aria-hidden="true"><use href="#pati" /></svg>
+
     <div class="row align-items-center g-4">
         <div class="col-lg-7">
+            <span class="hero-etiket mb-3">
+                <svg class="ikon" width="16" height="16"><use href="#pati" /></svg>
+                Veteriner Kliniği
+            </span>
             <h1 class="display-5 fw-bold mb-3">@klinikAdi</h1>
             <p class="lead mb-4">
                 Evcil dostlarınızın sağlığı için uzman veteriner kadromuzla yanınızdayız.
@@ -20,7 +29,9 @@
             <div class="d-flex flex-wrap gap-2">
                 @if (User.IsInRole(Roller.Uye))
                 {
-                    <a asp-controller="Randevularim" asp-action="Al" class="btn btn-vurgu btn-lg">Randevu Al</a>
+                    <a asp-controller="Randevularim" asp-action="Al" class="btn btn-vurgu btn-lg">
+                        Randevu Al <svg class="ikon ms-1" width="20" height="20"><use href="#ok" /></svg>
+                    </a>
                     <a asp-controller="Hayvanlarim" asp-action="Index" class="btn btn-outline-light btn-lg">Hayvanlarım</a>
                 }
                 else if (User.IsInRole(Roller.Veteriner) || User.IsInRole(Roller.Admin))
@@ -29,35 +40,54 @@
                 }
                 else
                 {
-                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-vurgu btn-lg">Randevu Al</a>
+                    <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-vurgu btn-lg">
+                        Randevu Al <svg class="ikon ms-1" width="20" height="20"><use href="#ok" /></svg>
+                    </a>
                     <a asp-controller="Hesap" asp-action="Giris" class="btn btn-outline-light btn-lg">Giriş Yap</a>
                 }
             </div>
+
+            @* Sistemin sunduğu başlıca kolaylıklar *@
+            <ul class="hero-ozellikler">
+                <li><svg class="ikon" aria-hidden="true"><use href="#tik" /></svg> Online randevu</li>
+                <li><svg class="ikon" aria-hidden="true"><use href="#tik" /></svg> Aşı takibi</li>
+                <li><svg class="ikon" aria-hidden="true"><use href="#tik" /></svg> Muayene geçmişi</li>
+                <li><svg class="ikon" aria-hidden="true"><use href="#tik" /></svg> Yapay zekâ asistanı</li>
+            </ul>
         </div>
 
         @if (Model.Klinik is not null)
         {
             <div class="col-lg-5">
-                <div class="anasayfa-bilgi rounded-3 p-4">
-                    <div class="mb-3">
-                        <div class="small text-uppercase opacity-75">Çalışma Saatleri</div>
-                        <div class="fs-5 fw-semibold">
-                            @Model.Klinik.AcilisSaati.ToString("HH:mm") - @Model.Klinik.KapanisSaati.ToString("HH:mm")
+                <div class="anasayfa-bilgi rounded-4 p-4">
+                    <div class="bilgi-satiri">
+                        <span class="bilgi-ikon"><svg class="ikon" width="22" height="22"><use href="#saat" /></svg></span>
+                        <div>
+                            <div class="small text-uppercase opacity-75">Çalışma Saatleri</div>
+                            <div class="fs-5 fw-semibold">
+                                @Model.Klinik.AcilisSaati.ToString("HH:mm") - @Model.Klinik.KapanisSaati.ToString("HH:mm")
+                            </div>
                         </div>
                     </div>
                     @if (!string.IsNullOrWhiteSpace(Model.Klinik.Telefon))
                     {
-                        <div class="mb-3">
-                            <div class="small text-uppercase opacity-75">Telefon</div>
-                            @* tel: bağlantısı telefonda tıklanınca doğrudan arama başlatır *@
-                            <a href="tel:@Model.Klinik.Telefon" class="fs-5 fw-semibold text-white text-decoration-none">@Model.Klinik.Telefon</a>
+                        <div class="bilgi-satiri">
+                            <span class="bilgi-ikon"><svg class="ikon" width="22" height="22"><use href="#telefon" /></svg></span>
+                            <div>
+                                <div class="small text-uppercase opacity-75">Telefon</div>
+                                @* tel: bağlantısı telefonda tıklanınca doğrudan arama başlatır *@
+                                <a href="tel:@Model.Klinik.Telefon" class="fs-5 fw-semibold text-white text-decoration-none">@Model.Klinik.Telefon</a>
+                            </div>
                         </div>
                     }
                     @if (!string.IsNullOrWhiteSpace(Model.Klinik.Adres))
                     {
-                        <div>
-                            <div class="small text-uppercase opacity-75">Adres</div>
-                            <div>@Model.Klinik.Adres</div>
+                        <div class="bilgi-satiri">
+                            <span class="bilgi-ikon"><svg class="ikon" width="22" height="22"><use href="#konum" /></svg></span>
+                            <div>
+                                <div class="small text-uppercase opacity-75">Adres</div>
+                                <div class="fw-semibold">@Model.Klinik.Adres</div>
+                            </div>
                         </div>
                     }
                 </div>
@@ -67,10 +97,15 @@
 </section>
 
 @* ---------- 2) Hizmetler ---------- *@
-<section class="mb-5">
-    <div class="d-flex justify-content-between align-items-end mb-3">
-        <h2 class="mb-0">Hizmetlerimiz</h2>
-        <a asp-controller="Hizmetler" asp-action="Index">Tüm hizmetler ve fiyatlar &rarr;</a>
+@* id="hizmetler": menüdeki "Hizmetler" bağlantısı (/#hizmetler) sayfayı buraya kaydırır *@
+<section id="hizmetler" class="mb-5">
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <h2 class="mb-0 bolum-baslik">Hizmetlerimiz</h2>
+        @* Hizmet yönetimi sayfası sadece Admin'e açık; bağlantıyı da sadece Admin görür *@
+        @if (User.IsInRole(Roller.Admin))
+        {
+            <a asp-controller="Hizmetler" asp-action="Index">Hizmetleri yönet &rarr;</a>
+        }
     </div>
 
     @if (Model.Hizmetler.Count == 0)
@@ -85,16 +120,17 @@
                 <div class="col">
                     <div class="card h-100 anasayfa-kart">
                         <div class="card-body">
+                            <div class="kart-ikon mb-3"><svg class="ikon" width="24" height="24"><use href="#pati" /></svg></div>
                             <h5 class="card-title">@hizmet.Ad</h5>
                             @if (!string.IsNullOrWhiteSpace(hizmet.Aciklama))
                             {
                                 <p class="card-text text-muted">@hizmet.Aciklama</p>
                             }
                         </div>
-                        <div class="card-footer bg-transparent d-flex justify-content-between">
-                            <span class="text-muted">@hizmet.SureDakika dk</span>
-                            @* "N2": binlik ayraçlı, 2 ondalıklı sayı; Hizmetler sayfasıyla aynı biçim *@
-                            <span class="fw-semibold anasayfa-fiyat">@hizmet.Ucret.ToString("N2") ₺</span>
+                        <div class="card-footer bg-transparent d-flex justify-content-between align-items-center py-3">
+                            <span class="sure-cip"><svg class="ikon" width="15" height="15"><use href="#saat" /></svg> @hizmet.SureDakika dk</span>
+                            @* TL(): Türkçe para biçimi (1.500,00 ₺), bkz. Models/GosterimBicimleri.cs *@
+                            <span class="fs-5 anasayfa-fiyat">@hizmet.Ucret.TL()</span>
                         </div>
                     </div>
                 </div>
@@ -104,8 +140,8 @@
 </section>
 
 @* ---------- 3) Veteriner kadrosu ---------- *@
-<section class="mb-5">
-    <h2 class="mb-3">Veterinerlerimiz</h2>
+<section id="veterinerler" class="mb-5">
+    <h2 class="mb-4 bolum-baslik">Veterinerlerimiz</h2>
 
     @if (Model.Veterinerler.Count == 0)
     {
@@ -118,7 +154,7 @@
             {
                 <div class="col">
                     <div class="card h-100 text-center anasayfa-kart">
-                        <div class="card-body">
+                        <div class="card-body py-4">
                             @* Fotoğraf yerine ad ve soyadın baş harfleri (ör. Ayşe Yılmaz -> AY) *@
                             <div class="anasayfa-avatar mx-auto mb-3">@vet.Ad[..1]@vet.Soyad[..1]</div>
                             <h5 class="card-title mb-2">Vet. Hekim @vet.AdSoyad</h5>
@@ -136,25 +172,25 @@
 
 @* ---------- 4) Nasıl randevu alınır ---------- *@
 <section class="mb-5">
-    <h2 class="mb-3">Nasıl Randevu Alırım?</h2>
+    <h2 class="mb-4 bolum-baslik">Nasıl Randevu Alırım?</h2>
     <div class="row row-cols-1 row-cols-md-3 g-3">
         <div class="col">
             <div class="anasayfa-adim h-100 p-4 rounded-3">
-                <div class="anasayfa-adim-no mb-2">1</div>
+                <div class="anasayfa-adim-no mb-3">1</div>
                 <h5>Üye olun</h5>
                 <p class="text-muted mb-0">Ad, e-posta ve şifrenizle birkaç saniyede hesap oluşturun.</p>
             </div>
         </div>
         <div class="col">
             <div class="anasayfa-adim h-100 p-4 rounded-3">
-                <div class="anasayfa-adim-no mb-2">2</div>
+                <div class="anasayfa-adim-no mb-3">2</div>
                 <h5>Hayvanınızı ekleyin</h5>
                 <p class="text-muted mb-0">Evcil dostunuzun bilgilerini ve aşı kayıtlarını girin.</p>
             </div>
         </div>
         <div class="col">
             <div class="anasayfa-adim h-100 p-4 rounded-3">
-                <div class="anasayfa-adim-no mb-2">3</div>
+                <div class="anasayfa-adim-no mb-3">3</div>
                 <h5>Randevu alın</h5>
                 <p class="text-muted mb-0">Hizmeti, veterineri ve saati seçin; onaylanınca listenizde görün.</p>
             </div>

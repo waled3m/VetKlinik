@@ -95,9 +95,10 @@ public class HesapController : Controller
         }
 
         // Identity'nin hatalarını (ör. "bu e-posta zaten kayıtlı") forma yaz.
-        foreach (var hata in sonuc.Errors)
+        // Distinct: kullanıcı adı = e-posta olduğu için aynı mesaj iki kez gelebilir, bir kez gösterilir.
+        foreach (var mesaj in sonuc.Errors.Select(h => h.Description).Distinct())
         {
-            ModelState.AddModelError(string.Empty, hata.Description);
+            ModelState.AddModelError(string.Empty, mesaj);
         }
         return View(model);
     }

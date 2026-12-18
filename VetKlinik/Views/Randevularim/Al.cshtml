@@ -4,6 +4,7 @@
     ViewData["Title"] = "Randevu Al";
     // Tarih kutusunda geçmiş günler seçilemesin diye en küçük değer: şu an.
     var simdi = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+    var bugun = DateTime.Today.ToString("yyyy-MM-dd");
 }
 
 <div class="row justify-content-center">
@@ -51,10 +52,25 @@
                     <option value="0">-- Hizmet seçin --</option>
                     @foreach (var hizmet in Model.Hizmetler)
                     {
-                        <option value="@hizmet.Id" selected="@(hizmet.Id == Model.HizmetId)">@hizmet.Ad (@hizmet.SureDakika dk, @hizmet.Ucret.ToString("N2") ₺)</option>
+                        <option value="@hizmet.Id" selected="@(hizmet.Id == Model.HizmetId)">@hizmet.Ad (@hizmet.SureDakika dk, @hizmet.Ucret.TL())</option>
                     }
                 </select>
                 <span asp-validation-for="HizmetId" class="text-danger"></span>
+            </div>
+
+            @* Uygun saatleri bul: seçilen hizmet ve gün için boş saatler REST API'den alınır
+               (GET /api/hizmetler/{id}/uygun-saatler?tarih=...) ve düğme olarak gösterilir.
+               Bir saate tıklanınca veteriner ve tarih/saat kutuları kendiliğinden dolar. *@
+            <div class="card bg-light border-0 mb-3">
+                <div class="card-body">
+                    <label for="aramaTarihi" class="form-label fw-semibold">Uygun saatleri bul</label>
+                    <div class="input-group">
+                        <input type="date" id="aramaTarihi" class="form-control" value="@bugun" />
+                        <button type="button" id="saatleriGetir" class="btn btn-outline-primary">Uygun Saatleri Göster</button>
+                    </div>
+                    <div class="form-text">Hizmeti ve günü seçin; o gün boş olan veterinerler ve saatler listelenir.</div>
+                    <div id="uygunSaatler" class="mt-2"></div>
+                </div>
             </div>
 
             <div class="mb-3">
@@ -105,5 +121,95 @@
 
         veterinerSecimi.addEventListener('change', veterinerDegisti);
         veterinerDegisti(); // sayfa açılırken (hata sonrası tekrar gösterilince) de çalışsın
+
+        // ---------- Uygun saatleri bul (REST API) ----------
+        // fetch: sayfayı yenilemeden sunucuya istek atar. Çağrılan adres:
+        //   GET /api/hizmetler/{hizmetId}/uygun-saatler?tarih=yyyy-MM-dd
+        // Cevap (JSON): [{ "veterinerId": 1, "adSoyad": "Ayşe Yılmaz", "bosSaatler": ["09:00", "09:15", ...] }, ...]
+        // API, MCP'deki uygun_saatler aracıyla aynı servis metodunu (RandevuServisi.UygunSaatlerAsync) kullanır.
+        const aramaTarihi = document.getElementById('aramaTarihi');
+        const uygunSaatler = document.getElementById('uygunSaatler');
+        const zamanKutusu = document.getElementById('BaslangicZamani');
+
+        async function uygunSaatleriGetir() {
+            if (hizmetSecimi.value === '0' || !aramaTarihi.value) {
+                mesajGoster('Önce hizmeti ve günü seçin.', 'text-danger');
+                return;
+            }
+
+            mesajGoster('Saatler getiriliyor...', 'text-muted');
+            try {
+                const cevap = await fetch(`/api/hizmetler/${hizmetSecimi.value}/uygun-saatler?tarih=${aramaTarihi.value}`);
+
+                // 401/403: oturum süresi dolmuş. API bu durumda boş cevap döner (JSON yok), o yüzden önce bunu kontrol ediyoruz.
+                if (cevap.status === 401 || cevap.status === 403) {
+                    mesajGoster('Oturumunuzun süresi dolmuş. Lütfen sayfayı yenileyip tekrar giriş yapın.', 'text-danger');
+                    return;
+                }
+
+                const veri = await cevap.json();
+
+                if (!cevap.ok) {
+                    // 400 / 404: API hatanın nedenini "detail" alanında gönderir (ör. "Geçmiş bir tarih için ...").
+                    mesajGoster(veri.detail ?? 'Saatler alınamadı.', 'text-danger');
+                    return;
+                }
+
+                if (veri.length === 0) {
+                    mesajGoster('Bu gün bu hizmet için boş saat yok. Başka bir gün deneyin.', 'text-muted');
+                    return;
+                }
+
+                saatleriGoster(veri);
+            } catch {
+                mesajGoster('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.', 'text-danger');
+            }
+        }
+
+        // Her veteriner için adı ve boş saat düğmeleri.
+        // textContent kullanılıyor: gelen metin HTML olarak değil, düz yazı olarak eklenir (güvenli).
+        function saatleriGoster(veterinerler) {
+            uygunSaatler.replaceChildren(); // önceki sonuçları temizle
+            for (const veteriner of veterinerler) {
+                const baslik = document.createElement('div');
+                baslik.className = 'fw-semibold mt-2 mb-1';
+                baslik.textContent = veteriner.adSoyad;
+
+                const saatler = document.createElement('div');
+                saatler.className = 'd-flex flex-wrap gap-1';
+                for (const saat of veteriner.bosSaatler) {
+                    const dugme = document.createElement('button');
+                    dugme.type = 'button';
+                    dugme.className = 'btn btn-sm btn-outline-primary saat-dugmesi';
+                    dugme.textContent = saat;
+                    dugme.addEventListener('click', () => saatSecildi(dugme, veteriner.veterinerId, saat));
+                    saatler.append(dugme);
+                }
+
+                uygunSaatler.append(baslik, saatler);
+            }
+        }
+
+        // Saat seçilince: veteriner ve tarih/saat kutuları dolar, seçilen düğme turuncu olur.
+        function saatSecildi(dugme, veterinerId, saat) {
+            veterinerSecimi.value = veterinerId;
+            veterinerDegisti();
+            zamanKutusu.value = `${aramaTarihi.value}T${saat}`;
+            $(zamanKutusu).valid(); // kutudaki eski hata mesajı varsa jQuery Validation kaldırsın
+
+            for (const d of uygunSaatler.querySelectorAll('.saat-dugmesi')) {
+                d.classList.remove('active');
+            }
+            dugme.classList.add('active');
+        }
+
+        function mesajGoster(metin, sinif) {
+            const p = document.createElement('p');
+            p.className = 'mb-0 ' + sinif;
+            p.textContent = metin;
+            uygunSaatler.replaceChildren(p);
+        }
+
+        document.getElementById('saatleriGetir').addEventListener('click', uygunSaatleriGetir);
     </script>
 }

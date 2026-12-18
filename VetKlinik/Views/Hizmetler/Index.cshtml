@@ -39,7 +39,7 @@ else
                     <td>@hizmet.Ad</td>
                     <td class="text-muted">@hizmet.Aciklama</td>
                     <td class="text-end">@hizmet.SureDakika</td>
-                    <td class="text-end">@hizmet.Ucret.ToString("N2") ₺</td>
+                    <td class="text-end">@hizmet.Ucret.TL()</td>
                     @if (adminMi)
                     {
                         <td class="text-end">

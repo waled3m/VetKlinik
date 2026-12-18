@@ -35,7 +35,7 @@
         else
         {
             <div class="alert alert-danger">
-                Bu veterineri silmek istediğinize emin misiniz? Çalışma saatleri@(Model.Kullanici is not null ? " ve giriş hesabı" : "") de silinecek.
+                Bu veterineri silmek istediğinize emin misiniz? Çalışma saatleri@(Model.Kullanici is not null ? " ve giriş hesabı da" : " de") silinecek.
                 Bu işlem geri alınamaz.
             </div>
             <form asp-action="Sil" asp-route-id="@Model.Id" method="post">

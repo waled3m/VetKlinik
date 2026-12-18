@@ -491,3 +491,6 @@ $RECYCLE.BIN/
 *.db-wal
 # Kullanıcıya özel gizli ayarlar
 appsettings.*.local.json
+
+# Kullanıcıların yüklediği evcil hayvan fotoğrafları (GitHub'a gitmez)
+VetKlinik/wwwroot/uploads/

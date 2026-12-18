@@ -1,27 +1,72 @@
-/* ---------- VetKlinik renkleri ----------
-   Ana renk: lacivert, vurgu rengi: turuncu.
-   Renkleri tek yerde değişken (CSS custom property) olarak tutuyoruz;
-   renk değiştirmek istenirse sadece bu bloğu düzenlemek yeterli. */
-:root {
-  --vk-lacivert: #1e3a8a;
-  --vk-lacivert-koyu: #172f70;   /* butonun üzerine gelince (hover) */
-  --vk-lacivert-rgb: 30, 58, 138;
-  --vk-turuncu: #c2410c;
-  --vk-turuncu-koyu: #9a3412;
+/* =====================================================================
+   VetKlinik – site.css
+   Bütün sayfaların renkleri, köşe yuvarlaklıkları, gölgeleri ve animasyonları.
+   Renkler en üstteki :root bloğunda DEĞİŞKEN (CSS custom property) olarak tutulur;
+   renk değiştirmek için sadece o bloğu düzenlemek yeterlidir.
+   ===================================================================== */
 
-  /* Bootstrap'in kendi değişkenleri: bağlantılar (a), .text-bg-primary, .bg-primary, .text-primary
-     bunları kullanır. Bootstrap'in hazır mavisi (#0d6efd) yerine laciverti veriyoruz. */
-  --bs-primary: #1e3a8a;
-  --bs-primary-rgb: 30, 58, 138;
-  --bs-link-color: #1e3a8a;
-  --bs-link-color-rgb: 30, 58, 138;
-  --bs-link-hover-color: #172f70;
-  --bs-link-hover-color-rgb: 23, 47, 112;
-  --bs-focus-ring-color: rgba(30, 58, 138, 0.25);
+/* ---------- 1) Renk paleti ve tasarım değişkenleri ---------- */
+:root {
+  /* Ana renk: turkuaz (teal). Sağlık, temizlik ve güven hissi verir. */
+  --vk-ana: #0d9488;
+  --vk-ana-koyu: #0f766e;        /* üzerine gelince (hover) */
+  --vk-ana-cok-koyu: #134e4a;    /* tablo başlıkları */
+  --vk-ana-acik: #ccfbf1;
+  --vk-ana-zemin: #f0fdfa;       /* çok açık turkuaz zemin */
+  --vk-ana-rgb: 13, 148, 136;    /* rgba(...) içinde saydamlıkla kullanmak için */
+
+  /* İkinci renk: camgöbeği (cyan). Turkuazla birlikte geçişli (gradient) zeminlerde. */
+  --vk-ikinci: #0891b2;
+
+  /* Vurgu: turuncudan mercana (coral) geçiş. Sitenin en önemli işlemi (Randevu Al) için. */
+  --vk-vurgu: #f97316;
+  --vk-vurgu-2: #f43f5e;
+  --vk-vurgu-rgb: 244, 63, 94;
+
+  /* Nötr renkler: yazı, çerçeve, zemin */
+  --vk-murekkep: #0f172a;        /* başlıklar */
+  --vk-yazi: #334155;            /* normal yazı */
+  --vk-soluk: #64748b;           /* açıklama yazıları */
+  --vk-kenar: #e2e8f0;           /* çerçeveler */
+  --vk-zemin: #f5f7fb;           /* sayfa zemini */
+
+  /* Hazır renk geçişleri (gradient) */
+  --vk-gradyan: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #0891b2 100%);
+  --vk-gradyan-vurgu: linear-gradient(135deg, #fb923c 0%, #f43f5e 100%);
+
+  /* Gölgeler, köşeler ve animasyon hızı */
+  --vk-golge-kucuk: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.05);
+  --vk-golge-buyuk: 0 20px 40px -18px rgba(15, 23, 42, 0.25);
+  --vk-golge-renkli: 0 12px 24px -10px rgba(13, 148, 136, 0.6);
+  --vk-kose: 16px;
+  --vk-gecis: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Bootstrap'in kendi değişkenleri. Bağlantılar, .text-primary, .text-muted, odak halkası,
+     yazı tipi ve yazı rengi bunlardan okunur; Bootstrap'in hazır mavisi yerine turkuazı veriyoruz. */
+  --bs-primary: #0d9488;
+  --bs-primary-rgb: 13, 148, 136;
+  --bs-link-color: #0d9488;
+  --bs-link-color-rgb: 13, 148, 136;
+  --bs-link-hover-color: #0f766e;
+  --bs-link-hover-color-rgb: 15, 118, 110;
+  --bs-focus-ring-color: rgba(13, 148, 136, 0.25);
+  --bs-body-color: #334155;
+  --bs-body-color-rgb: 51, 65, 85;
+  --bs-heading-color: #0f172a;
+  --bs-secondary-color: #64748b;     /* .text-muted */
+  --bs-border-color: #e2e8f0;
+  --bs-code-color: #7c3aed;          /* <code> etiketleri mor görünür */
+  --bs-success: #059669;
+  --bs-success-rgb: 5, 150, 105;
+  --bs-danger: #e11d48;              /* .text-danger: doğrulama mesajları */
+  --bs-danger-rgb: 225, 29, 72;
+  --bs-body-font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* ---------- 2) Genel sayfa düzeni ---------- */
 html {
   font-size: 14px;
+  scroll-behavior: smooth;           /* menüdeki #hizmetler gibi bağlantılarda yumuşak kaydırma */
 }
 
 @media (min-width: 768px) {
@@ -30,149 +75,506 @@ html {
   }
 }
 
-/* Odaklanınca (tıklayınca / Tab ile gelince) çıkan çerçeve: beyaz ince halka + lacivert halka */
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-select:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(var(--vk-lacivert-rgb), 0.5);
+/* Sayfa en az ekran boyu kadar uzun; alt bilgi (footer) kısa sayfalarda da en altta durur. */
+body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--vk-zemin);
+  /* Köşelerde çok hafif renkli ışık: düz gri zemin yerine canlı bir arka plan */
+  background-image:
+    radial-gradient(1000px 420px at 100% -8%, rgba(8, 145, 178, 0.09), transparent 60%),
+    radial-gradient(800px 380px at -10% 4%, rgba(13, 148, 136, 0.08), transparent 60%);
+  background-repeat: no-repeat;
+  -webkit-font-smoothing: antialiased;
 }
 
-.form-control:focus, .form-select:focus, .form-check-input:focus {
-  border-color: #8fa3d6;
+.sayfa-icerik {
+  flex: 1 0 auto;                    /* içerik alanı boş yeri doldurur, footer aşağı itilir */
 }
 
-/* İşaretli onay kutusu (ör. veterinerin uzmanlık / hizmet seçimi) */
-.form-check-input:checked {
-  background-color: var(--vk-lacivert);
-  border-color: var(--vk-lacivert);
+h1, h2, h3, .display-5 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
 }
 
-/* Bootstrap butonları kendi renklerini --bs-btn-* değişkenlerinden alır;
-   bunları değiştirince .btn-primary ve .btn-outline-primary kullanan her buton lacivert olur. */
-.btn-primary {
-  --bs-btn-bg: var(--vk-lacivert);
-  --bs-btn-border-color: var(--vk-lacivert);
-  --bs-btn-hover-bg: var(--vk-lacivert-koyu);
-  --bs-btn-hover-border-color: var(--vk-lacivert-koyu);
-  --bs-btn-active-bg: var(--vk-lacivert-koyu);
-  --bs-btn-active-border-color: var(--vk-lacivert-koyu);
-  --bs-btn-disabled-bg: var(--vk-lacivert);
-  --bs-btn-disabled-border-color: var(--vk-lacivert);
-  --bs-btn-focus-shadow-rgb: 30, 58, 138;
+h4, h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.btn-outline-primary {
-  --bs-btn-color: var(--vk-lacivert);
-  --bs-btn-border-color: var(--vk-lacivert);
-  --bs-btn-hover-bg: var(--vk-lacivert);
-  --bs-btn-hover-border-color: var(--vk-lacivert);
-  --bs-btn-active-bg: var(--vk-lacivert);
-  --bs-btn-active-border-color: var(--vk-lacivert);
-  --bs-btn-disabled-color: var(--vk-lacivert);
-  --bs-btn-disabled-border-color: var(--vk-lacivert);
-  --bs-btn-focus-shadow-rgb: 30, 58, 138;
+::selection {
+  background-color: rgba(var(--vk-ana-rgb), 0.2);
+  color: var(--vk-ana-cok-koyu);
 }
 
-/* Kendi buton sınıfımız: turuncu vurgu. Sitenin en önemli işlemi (Randevu Al) için kullanılır. */
-.btn-vurgu {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: var(--vk-turuncu);
-  --bs-btn-border-color: var(--vk-turuncu);
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: var(--vk-turuncu-koyu);
-  --bs-btn-hover-border-color: var(--vk-turuncu-koyu);
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: var(--vk-turuncu-koyu);
-  --bs-btn-active-border-color: var(--vk-turuncu-koyu);
-  --bs-btn-focus-shadow-rgb: 194, 65, 12;
+/* Yapışkan (sticky) menünün altında kalmasın: #hizmetler gibi bağlantılar biraz yukarıda durur. */
+[id] {
+  scroll-margin-top: 90px;
 }
 
-/* Üst menü: lacivert zemin, beyaz yazı.
-   (_Layout'ta "navbar-dark" ile birlikte kullanılır; o sınıf menü düğmesinin ikonunu beyaz yapar.) */
+/* SVG ikon kütüphanesi (_Ikonlar.cshtml) görünmez; sadece <use href="#..."> ile kullanılır. */
+.svg-kutuphane {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.ikon {
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+/* ---------- 3) Üst menü (navbar) ---------- */
 .navbar-vetklinik {
-  background-color: var(--vk-lacivert);
-  --bs-navbar-color: rgba(255, 255, 255, 0.85);
+  background: var(--vk-gradyan);
+  box-shadow: 0 10px 30px -14px rgba(15, 118, 110, 0.75);
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  --bs-navbar-color: rgba(255, 255, 255, 0.88);
   --bs-navbar-hover-color: #fff;
   --bs-navbar-active-color: #fff;
   --bs-navbar-brand-color: #fff;
   --bs-navbar-brand-hover-color: #fff;
+  --bs-navbar-nav-link-padding-x: 0.9rem;
+  --bs-nav-link-padding-y: 0.45rem;
+  --bs-navbar-toggler-border-color: rgba(255, 255, 255, 0.4);
 }
 
-/* Randevu listesindeki durum sekmeleri (nav-pills): seçili sekme lacivert.
-   Bootstrap bu rengi kendi CSS'inde sabit mavi (#0d6efd) olarak yazdığı için ayrıca veriyoruz. */
-.nav-pills {
-  --bs-nav-pills-link-active-bg: var(--vk-lacivert);
+/* Menü bağlantıları: üzerine gelince yarı saydam beyaz "hap" (pill) zemin */
+.navbar-vetklinik .nav-link {
+  border-radius: 999px;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+  font-weight: 500;
+  transition: background-color var(--vk-gecis), color var(--vk-gecis);
 }
 
-/* ---------- Ana sayfa ---------- */
-/* Karşılama bölümü: laciverten koyu laciverte geçişli (gradient) zemin, beyaz yazı */
-.anasayfa-hero {
-  background: linear-gradient(135deg, var(--vk-lacivert) 0%, var(--vk-lacivert-koyu) 100%);
-  color: #fff;
+.navbar-vetklinik .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
-/* Karşılama bölümündeki saat/telefon/adres kutusu: yarı saydam beyaz */
-.anasayfa-bilgi {
-  background-color: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+/* O an açık olan sayfanın bağlantısı (_Layout'ta "active" sınıfı verilir) */
+.navbar-vetklinik .nav-link.active {
+  background-color: rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  font-weight: 600;
 }
 
-/* Hizmet ve veteriner kartları: üzerine gelince hafifçe yukarı kalkar */
-.anasayfa-kart {
-  border-top: 3px solid var(--vk-lacivert);
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.anasayfa-kart:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08);
-}
-
-.anasayfa-fiyat {
-  color: var(--vk-turuncu);
-}
-
-/* Veteriner kartındaki baş harf yuvarlağı */
-.anasayfa-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background-color: rgba(var(--vk-lacivert-rgb), 0.1);
-  color: var(--vk-lacivert);
-  font-size: 1.4rem;
-  font-weight: 700;
-  display: flex;
+/* Logo: beyaz kutu içinde turkuaz pati; üzerine gelince hafifçe döner */
+.marka {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  text-decoration: none;
 }
 
-/* "Nasıl randevu alırım" adımları */
-.anasayfa-adim {
-  background-color: #f6f7fb;
+.marka-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background-color: #fff;
+  color: var(--vk-ana);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 16px -8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.anasayfa-adim-no {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background-color: var(--vk-turuncu);
-  color: #fff;
-  font-weight: 700;
-  display: flex;
+.marka:hover .marka-logo {
+  transform: rotate(-14deg) scale(1.1);
+}
+
+/* Giriş yapan kullanıcının adı: baş harfli yuvarlak + ad soyad */
+.kullanici-cip {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.5rem;
+  color: #fff;
+  padding: 0.25rem 0.85rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.14);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-/* Muayene notu: veterinerin yazarken bıraktığı satır sonları ekranda da korunsun. */
-.muayene-notu {
-  white-space: pre-line;
+.kullanici-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: #fff;
+  color: var(--vk-ana-koyu);
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
 }
 
-html {
+/* Menüdeki "Çıkış" ve "Kayıt Ol" butonları */
+.btn-menu {
+  --bs-btn-color: #fff;
+  --bs-btn-border-color: rgba(255, 255, 255, 0.55);
+  --bs-btn-hover-color: var(--vk-ana-koyu);
+  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: var(--vk-ana-koyu);
+  --bs-btn-active-bg: #fff;
+  --bs-btn-active-border-color: #fff;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.btn.btn-menu,
+.btn.saat-dugmesi {
+  --bs-btn-border-radius: 999px;     /* hap (pill) şeklinde buton */
+}
+
+.btn-menu-dolu {
+  --bs-btn-color: var(--vk-ana-koyu);
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #fff;
+}
+
+/* ---------- 4) Butonlar ---------- */
+/* Bütün butonlar: yuvarlak köşe, kalın yazı, yumuşak geçiş.
+   position: relative + overflow: hidden -> tıklama dalgası (site.js) butonun dışına taşmaz. */
+.btn {
+  --bs-btn-border-radius: 10px;
+  --bs-btn-font-weight: 600;
   position: relative;
-  min-height: 100%;
+  overflow: hidden;
+  transition: color var(--vk-gecis), background-color var(--vk-gecis), background-position 0.5s ease,
+              border-color var(--vk-gecis), box-shadow var(--vk-gecis), transform var(--vk-gecis);
 }
 
-body {
-  margin-bottom: 60px;
+.btn-sm {
+  --bs-btn-border-radius: 8px;
+}
+
+/* Bootstrap butonları renklerini --bs-btn-* değişkenlerinden alır.
+   Ana buton: turkuazdan camgöbeğine geçişli zemin; üzerine gelince geçiş kayar ve buton hafifçe kalkar. */
+.btn-primary {
+  --bs-btn-bg: var(--vk-ana);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-bg: var(--vk-ana-koyu);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-bg: var(--vk-ana-koyu);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-bg: var(--vk-ana);
+  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-focus-shadow-rgb: 13, 148, 136;
+  background-image: linear-gradient(135deg, var(--vk-ana) 0%, var(--vk-ikinci) 50%, var(--vk-ana) 100%);
+  background-size: 200% 100%;
+}
+
+/* Vurgu butonu (Randevu Al): turuncu-mercan geçişli, parlak gölgeli */
+.btn-vurgu {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--vk-vurgu);
+  --bs-btn-border-color: transparent;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--vk-vurgu-2);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--vk-vurgu-2);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-focus-shadow-rgb: 244, 63, 94;
+  background-image: linear-gradient(135deg, #fb923c 0%, #f43f5e 50%, #fb923c 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 10px 24px -10px rgba(var(--vk-vurgu-rgb), 0.8);
+}
+
+.btn-primary:hover,
+.btn-vurgu:hover {
+  background-position: 100% 0;       /* geçişli renk kayar: parlama etkisi */
+  transform: translateY(-2px);
+}
+
+.btn-primary:hover {
+  box-shadow: var(--vk-golge-renkli);
+}
+
+.btn-vurgu:hover {
+  box-shadow: 0 14px 28px -10px rgba(var(--vk-vurgu-rgb), 0.85);
+}
+
+.btn-success {
+  --bs-btn-bg: #059669;
+  --bs-btn-border-color: #059669;
+  --bs-btn-hover-bg: #047857;
+  --bs-btn-hover-border-color: #047857;
+  --bs-btn-active-bg: #047857;
+  --bs-btn-active-border-color: #047857;
+}
+
+.btn-danger {
+  --bs-btn-bg: #e11d48;
+  --bs-btn-border-color: #e11d48;
+  --bs-btn-hover-bg: #be123c;
+  --bs-btn-hover-border-color: #be123c;
+  --bs-btn-active-bg: #be123c;
+  --bs-btn-active-border-color: #be123c;
+}
+
+.btn-success:hover,
+.btn-danger:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.45);
+}
+
+/* Çerçeveli butonlar: üzerine gelince renkle dolar */
+.btn-outline-primary {
+  --bs-btn-color: var(--vk-ana-koyu);
+  --bs-btn-border-color: rgba(var(--vk-ana-rgb), 0.45);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--vk-ana);
+  --bs-btn-hover-border-color: var(--vk-ana);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: var(--vk-ana-koyu);
+  --bs-btn-active-border-color: var(--vk-ana-koyu);
+  --bs-btn-disabled-color: var(--vk-ana);
+  --bs-btn-disabled-border-color: var(--vk-ana);
+  --bs-btn-focus-shadow-rgb: 13, 148, 136;
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: #475569;
+  --bs-btn-border-color: #cbd5e1;
+  --bs-btn-hover-color: var(--vk-murekkep);
+  --bs-btn-hover-bg: #f1f5f9;
+  --bs-btn-hover-border-color: #94a3b8;
+  --bs-btn-active-color: var(--vk-murekkep);
+  --bs-btn-active-bg: #e2e8f0;
+  --bs-btn-active-border-color: #94a3b8;
+}
+
+.btn-outline-danger {
+  --bs-btn-color: #e11d48;
+  --bs-btn-border-color: rgba(225, 29, 72, 0.45);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #e11d48;
+  --bs-btn-hover-border-color: #e11d48;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #be123c;
+  --bs-btn-active-border-color: #be123c;
+}
+
+/* Renkli zemin üzerindeki şeffaf buton (ana sayfa: "Giriş Yap", "Hayvanlarım"): buzlu cam görünümü */
+.btn-outline-light {
+  --bs-btn-color: #fff;
+  --bs-btn-border-color: rgba(255, 255, 255, 0.55);
+  --bs-btn-hover-color: var(--vk-ana-koyu);
+  --bs-btn-hover-bg: #fff;
+  --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: var(--vk-ana-koyu);
+  --bs-btn-active-bg: #fff;
+  background-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(6px);
+}
+
+.btn-outline-light:hover {
+  transform: translateY(-2px);
+}
+
+/* Basılı tutarken buton hafifçe küçülür: "basıldı" hissi */
+.btn:active {
+  transform: translateY(0) scale(0.96);
+}
+
+/* Tıklama dalgası (ripple): site.js tıklanan noktaya bu <span>'ı ekler, animasyon bitince siler. */
+.dalga {
+  position: absolute;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.55);
+  transform: scale(0);
+  pointer-events: none;
+  animation: dalga-yayil 0.6s ease-out;
+}
+
+.btn-outline-secondary .dalga,
+.btn-menu-dolu .dalga {
+  background-color: rgba(var(--vk-ana-rgb), 0.25);
+}
+
+@keyframes dalga-yayil {
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+/* Form gönderilirken buton (site.js "yukleniyor" sınıfını ekler): tekrar tıklanamaz */
+.yukleniyor {
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* ---------- 5) Kartlar ---------- */
+.card {
+  --bs-card-border-color: var(--vk-kenar);
+  --bs-card-border-radius: var(--vk-kose);
+  --bs-card-inner-border-radius: calc(var(--vk-kose) - 1px);
+  --bs-card-cap-bg: transparent;
+  box-shadow: var(--vk-golge-kucuk);
+}
+
+.card-footer {
+  border-top-color: #eef2f6;
+}
+
+/* Izgaradaki kartlar (ana sayfa, hayvanlarım, admin paneli...): üzerine gelince yukarı kalkar */
+.row > .col > .card,
+.row > [class*="col-"] > .card.h-100 {
+  transition: transform var(--vk-gecis), box-shadow var(--vk-gecis), border-color var(--vk-gecis);
+}
+
+.row > .col > .card:hover,
+.row > [class*="col-"] > .card.h-100:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--vk-golge-buyuk);
+  border-color: rgba(var(--vk-ana-rgb), 0.35);
+}
+
+/* Ana sayfa ve hayvan kartlarının üstündeki renkli şerit */
+.anasayfa-kart {
+  overflow: hidden;
+}
+
+.anasayfa-kart::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--vk-gradyan);
+  opacity: 0.85;
+}
+
+/* ---------- 6) Tablolar ---------- */
+/* Tablo, kart gibi beyaz zeminli ve yuvarlak köşeli bir kutu içinde görünür. */
+.table {
+  --bs-table-bg: #fff;
+  --bs-table-striped-bg: #f8fafc;
+  --bs-table-border-color: #eef2f6;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vk-kenar);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--vk-golge-kucuk);
+}
+
+.table > thead th {
+  background-color: var(--vk-ana-zemin);
+  color: var(--vk-ana-cok-koyu);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--vk-ana-acik);
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+  white-space: nowrap;
+}
+
+.table > tbody > tr > * {
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+/* Satırın üzerine gelince hafif turkuaz zemin (Bootstrap 5.3 bu değişkeni satır rengine ekler) */
+.table > tbody > tr:hover > * {
+  --bs-table-bg-state: rgba(var(--vk-ana-rgb), 0.06);
+}
+
+.table > tbody > tr:last-child > * {
+  border-bottom-width: 0;
+}
+
+/* Kartın içindeki tabloya ayrıca çerçeve/gölge verilmez (iç içe kutu görünmesin) */
+.card .table {
+  border-width: 0;                   /* "border: 0" yazılsaydı çerçeve rengi de sıfırlanır, satır çizgileri siyahlaşırdı */
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* ---------- 7) Form alanları ---------- */
+.form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--vk-murekkep);
+}
+
+.form-control,
+.form-select {
+  border-radius: 10px;
+  border-color: #d6dee8;
+  transition: border-color var(--vk-gecis), box-shadow var(--vk-gecis), background-color var(--vk-gecis);
+}
+
+.form-control:not(.form-control-sm):not([type="file"]),
+.form-select:not(.form-select-sm) {
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+
+.form-control:hover,
+.form-select:hover {
+  border-color: #b6c3d3;
+}
+
+/* Odaklanınca (tıklayınca / Tab ile gelince): turkuaz çerçeve ve yumuşak halka */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--vk-ana);
+  box-shadow: 0 0 0 4px rgba(var(--vk-ana-rgb), 0.16);
+}
+
+.form-check-input:checked {
+  background-color: var(--vk-ana);
+  border-color: var(--vk-ana);
+}
+
+.form-check-input {
+  cursor: pointer;
+  transition: background-color var(--vk-gecis), border-color var(--vk-gecis), box-shadow var(--vk-gecis);
+}
+
+.form-control::file-selector-button {
+  background-color: var(--vk-ana-zemin);
+  color: var(--vk-ana-koyu);
+  font-weight: 600;
+}
+
+/* Doğrulama: hatalı alan kırmızı çerçeveli, hata mesajı küçük bir sallanmayla görünür.
+   (input-validation-error ve field-validation-error sınıflarını jQuery Validation ve sunucu ekler.) */
+.input-validation-error {
+  border-color: var(--bs-danger) !important;
+}
+
+.input-validation-error:focus {
+  box-shadow: 0 0 0 4px rgba(var(--bs-danger-rgb), 0.15) !important;
+}
+
+.field-validation-error {
+  display: inline-block;
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+  animation: titre 0.35s ease-in-out;
+}
+
+@keyframes titre {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
+/* Hata yokken doğrulama özeti kutusu (alert) boş kırmızı kutu olarak görünmesin */
+.validation-summary-valid {
+  display: none;
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -183,7 +585,531 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
-/* Hata yokken doğrulama özeti kutusu (alert) boş kırmızı kutu olarak görünmesin */
-.validation-summary-valid {
-  display: none;
+
+/* Giriş ve kayıt sayfalarındaki kart */
+.kimlik-kart {
+  border: 0;
+  box-shadow: var(--vk-golge-buyuk);
+}
+
+.kimlik-ikon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 20px;
+  background: var(--vk-gradyan);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--vk-golge-renkli);
+}
+
+/* ---------- 8) Uyarı mesajları (alert) ---------- */
+/* Yumuşak renkli zemin, solda renkli çizgi; sayfa açılınca yukarıdan kayarak gelir. */
+.alert {
+  border: 0;
+  border-left: 4px solid var(--bs-alert-border-color);
+  border-radius: 12px;
+  box-shadow: var(--vk-golge-kucuk);
+  animation: asagi-kay 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+.alert-success {
+  --bs-alert-bg: #ecfdf5;
+  --bs-alert-color: #065f46;
+  --bs-alert-border-color: #10b981;
+}
+
+.alert-danger {
+  --bs-alert-bg: #fff1f2;
+  --bs-alert-color: #9f1239;
+  --bs-alert-border-color: #f43f5e;
+}
+
+.alert-warning {
+  --bs-alert-bg: #fffbeb;
+  --bs-alert-color: #92400e;
+  --bs-alert-border-color: #f59e0b;
+}
+
+.alert-info {
+  --bs-alert-bg: #ecfeff;
+  --bs-alert-color: #155e75;
+  --bs-alert-border-color: #06b6d4;
+}
+
+@keyframes asagi-kay {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* ---------- 9) Rozetler (badge) ve sekmeler ---------- */
+.badge {
+  font-weight: 600;
+  padding: 0.4em 0.75em;
+  border-radius: 999px;
+}
+
+/* Bootstrap'in hazır koyu rozetleri yerine yumuşak (açık zeminli) renkler */
+.text-bg-warning {
+  color: #92400e !important;
+  background-color: #fef3c7 !important;
+}
+
+.text-bg-light {
+  color: var(--vk-ana-koyu) !important;
+  background-color: var(--vk-ana-zemin) !important;
+  border-color: var(--vk-ana-acik) !important;
+}
+
+.text-bg-info {
+  color: #155e75 !important;
+  background-color: #cffafe !important;
+}
+
+/* Randevu durum rozeti (_DurumRozeti.cshtml): renkli nokta + yazı */
+.durum-rozeti {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.durum-rozeti::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.durum-bekliyor { background-color: #fef3c7; color: #b45309; }
+.durum-onaylandi { background-color: #d1fae5; color: #047857; }
+.durum-tamamlandi { background-color: #e0e7ff; color: #4338ca; }
+.durum-reddedildi { background-color: #ffe4e6; color: #be123c; }
+.durum-iptal { background-color: #f1f5f9; color: #64748b; }
+
+/* Onay bekleyen randevunun noktası "nabız" gibi atar: dikkat çeker */
+.durum-bekliyor::before {
+  animation: nabiz 1.6s ease-out infinite;
+}
+
+@keyframes nabiz {
+  0% { box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.55); }
+  70%, 100% { box-shadow: 0 0 0 7px rgba(217, 119, 6, 0); }
+}
+
+/* Randevu listesindeki durum sekmeleri (nav-pills): hap şeklinde, seçili olan renkli */
+.nav-pills {
+  gap: 0.4rem;
+  --bs-nav-pills-border-radius: 999px;
+  --bs-nav-pills-link-active-bg: var(--vk-ana);
+}
+
+.nav-pills .nav-link {
+  color: var(--vk-yazi);
+  background-color: #fff;
+  border: 1px solid var(--vk-kenar);
+  font-weight: 500;
+  transition: color var(--vk-gecis), border-color var(--vk-gecis), transform var(--vk-gecis), box-shadow var(--vk-gecis);
+}
+
+.nav-pills .nav-link:hover {
+  color: var(--vk-ana-koyu);
+  border-color: rgba(var(--vk-ana-rgb), 0.45);
+  transform: translateY(-1px);
+}
+
+.nav-pills .nav-link.active {
+  background-image: var(--vk-gradyan);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: var(--vk-golge-renkli);
+}
+
+/* ---------- 10) Ana sayfa ---------- */
+/* Karşılama bölümü: turkuazdan camgöbeğine geçişli zemin, süzülen ışıklar ve pati izleri */
+.anasayfa-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--vk-gradyan);
+  color: #fff;
+  --bs-heading-color: #fff;          /* başlık (h1) da beyaz olsun */
+  box-shadow: 0 30px 60px -30px rgba(15, 118, 110, 0.8);
+}
+
+.anasayfa-hero::before,
+.anasayfa-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  z-index: -1;
+}
+
+.anasayfa-hero::before {
+  width: 460px;
+  height: 460px;
+  top: -200px;
+  right: -140px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.28), transparent 70%);
+  animation: suzul 9s ease-in-out infinite;
+}
+
+.anasayfa-hero::after {
+  width: 360px;
+  height: 360px;
+  bottom: -190px;
+  left: -110px;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.45), transparent 70%);
+  animation: suzul 11s ease-in-out infinite reverse;
+}
+
+.hero-pati {
+  position: absolute;
+  z-index: -1;
+  fill: rgba(255, 255, 255, 0.1);
+  animation: suzul 7s ease-in-out infinite;
+}
+
+.hero-pati-1 { width: 120px; height: 120px; right: 4%; bottom: -18px; transform: rotate(-20deg); }
+.hero-pati-2 { width: 70px; height: 70px; right: 30%; top: 14px; animation-delay: -2s; }
+.hero-pati-3 { width: 54px; height: 54px; left: 46%; bottom: 22px; animation-delay: -4s; }
+
+@keyframes suzul {
+  0%, 100% { translate: 0 0; }
+  50% { translate: -14px 16px; }
+}
+
+/* Başlığın üstündeki küçük etiket */
+.hero-etiket {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 0.85rem;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+/* Karşılama bölümündeki özellik listesi (tik işaretli) */
+.hero-ozellikler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  list-style: none;
+  padding: 0;
+  margin: 1.75rem 0 0;
+  font-weight: 500;
+}
+
+.hero-ozellikler li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.hero-ozellikler .ikon {
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Saat/telefon/adres kutusu: buzlu cam (glassmorphism) */
+.anasayfa-bilgi {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 20px 40px -24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.bilgi-satiri {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.bilgi-satiri + .bilgi-satiri {
+  margin-top: 1.1rem;
+}
+
+.bilgi-ikon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.18);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* Bölüm başlıkları (Hizmetlerimiz, Veterinerlerimiz...): altında küçük renkli çizgi */
+.bolum-baslik {
+  position: relative;
+  padding-bottom: 0.6rem;
+}
+
+.bolum-baslik::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 48px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--vk-gradyan-vurgu);
+}
+
+/* Hizmet kartı: pati ikonu, süre etiketi ve fiyat */
+.kart-ikon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--vk-ana-acik), #cffafe);
+  color: var(--vk-ana-koyu);
+  display: grid;
+  place-items: center;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card:hover .kart-ikon {
+  transform: rotate(-12deg) scale(1.1);
+}
+
+.sure-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background-color: #f1f5f9;
+  color: var(--vk-soluk);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Fiyat: turuncu-mercan geçişli yazı */
+.anasayfa-fiyat {
+  font-weight: 800;
+  background: var(--vk-gradyan-vurgu);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Veteriner kartındaki baş harf yuvarlağı */
+.anasayfa-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--vk-gradyan);
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 6px var(--vk-ana-zemin), var(--vk-golge-renkli);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card:hover .anasayfa-avatar {
+  transform: scale(1.08) rotate(6deg);
+}
+
+/* "Nasıl randevu alırım" adımları */
+.anasayfa-adim {
+  background-color: #fff;
+  border: 1px solid var(--vk-kenar);
+  box-shadow: var(--vk-golge-kucuk);
+  transition: transform var(--vk-gecis), box-shadow var(--vk-gecis), border-color var(--vk-gecis);
+}
+
+.anasayfa-adim:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--vk-golge-buyuk);
+  border-color: rgba(var(--vk-vurgu-rgb), 0.35);
+}
+
+.anasayfa-adim-no {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--vk-gradyan-vurgu);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 20px -10px rgba(var(--vk-vurgu-rgb), 0.8);
+}
+
+/* Hata sayfasındaki büyük kod (404...): geçişli renkli yazı */
+.durum-kodu {
+  font-weight: 800;
+  background: var(--vk-gradyan);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- 11) Evcil hayvan fotoğrafı (Views/Shared/_HayvanFotografi.cshtml) ----------
+   Yuvarlak fotoğraf; object-fit: cover -> fotoğraf kare değilse ezilmez, ortası kırpılarak sığdırılır.
+   Fotoğraf yoksa aynı yuvarlağın içinde türün simgesi (🐱, 🐶 ...) görünür. */
+.hayvan-foto {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 2px rgba(var(--vk-ana-rgb), 0.35), 0 12px 22px -12px rgba(15, 23, 42, 0.45);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hayvan-foto-yok {
+  background: linear-gradient(135deg, var(--vk-ana-acik), #e0f2fe);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+/* Kartın üzerine gelince fotoğraf büyür; simge ise sevimli bir şekilde sallanır */
+.card:hover .hayvan-foto {
+  transform: scale(1.07) rotate(-4deg);
+}
+
+.card:hover .hayvan-foto-yok {
+  animation: salla 0.7s ease-in-out;
+}
+
+@keyframes salla {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg) scale(1.06); }
+  50% { transform: rotate(10deg) scale(1.06); }
+  75% { transform: rotate(-6deg); }
+}
+
+/* Boyutlar: fotoğrafı çağıran sayfadaki kapsayıcı div'in sınıfı belirler. */
+.foto-kucuk .hayvan-foto {
+  width: 56px;
+  height: 56px;
+  font-size: 1.75rem;
+  border-width: 3px;
+}
+
+.foto-buyuk .hayvan-foto {
+  width: 160px;
+  height: 160px;
+  font-size: 5rem;
+}
+
+/* ---------- 12) Randevu Al: uygun saat düğmeleri ---------- */
+/* Saatler sırayla belirir; seçilen saat turuncu-mercan olur ve hafifçe zıplar. */
+.saat-dugmesi {
+  min-width: 4.2rem;
+  animation: yukari-belir 0.35s ease-out backwards;
+}
+
+.saat-dugmesi.active {
+  background-image: var(--vk-gradyan-vurgu);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 8px 18px -8px rgba(var(--vk-vurgu-rgb), 0.8);
+  animation: zipla 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes zipla {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- 13) Admin paneli: hizmet raporu ---------- */
+/* Ciro çubuğu: ciroya göre uzayan geçişli çizgi; tablo her yüklendiğinde soldan büyüyerek çizilir. */
+.rapor-cubuk {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--vk-gradyan-vurgu);
+  min-width: 2px;
+  transform-origin: left center;
+  animation: cubuk-uza 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes cubuk-uza {
+  from { transform: scaleX(0); }
+}
+
+/* Muayene notu: veterinerin yazarken bıraktığı satır sonları ekranda da korunsun. */
+.muayene-notu {
+  white-space: pre-line;
+}
+
+/* ---------- 14) Alt bilgi (footer) ---------- */
+.site-alti {
+  margin-top: 3rem;
+  padding: 1.6rem 0;
+  background-color: var(--vk-murekkep);
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.site-alti .marka {
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+.site-alti .marka-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+/* ---------- 15) Sayfa açılış animasyonları ---------- */
+/* Sayfadaki bloklar ve kartlar sırayla, aşağıdan yukarı doğru belirir (her biri biraz gecikmeli). */
+@keyframes yukari-belir {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+main > *,
+.row > .col > .card {
+  animation: yukari-belir 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
+
+main > :nth-child(2) { animation-delay: 0.05s; }
+main > :nth-child(3) { animation-delay: 0.1s; }
+main > :nth-child(4) { animation-delay: 0.15s; }
+main > :nth-child(n + 5) { animation-delay: 0.2s; }
+
+.row > .col:nth-child(2) > .card { animation-delay: 0.07s; }
+.row > .col:nth-child(3) > .card { animation-delay: 0.14s; }
+.row > .col:nth-child(4) > .card { animation-delay: 0.21s; }
+.row > .col:nth-child(n + 5) > .card { animation-delay: 0.28s; }
+
+/* Hareket istemeyen kullanıcılar (işletim sisteminde "animasyonları azalt" açık) için animasyonlar kapanır. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using ModelContextProtocol.Protocol;
 using VetKlinik.Data;
+using VetKlinik.Dogrulama;
 using VetKlinik.Mcp;
 using VetKlinik.Models;
 using VetKlinik.Services;
@@ -33,7 +35,9 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
         options.User.RequireUniqueEmail = true;
     })
     .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    // Identity'nin İngilizce hata mesajları yerine Türkçeleri (Dogrulama/TurkceKimlikHataMesajlari.cs).
+    .AddErrorDescriber<TurkceKimlikHataMesajlari>();
 
 // Giriş yapmamış kullanıcı yetki isteyen bir sayfaya girerse giriş sayfamıza,
 // yetkisi yetmezse (ör. Uye, admin sayfasına girerse) erişim engellendi sayfasına yönlendirilir.
@@ -51,7 +55,8 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.Events.OnRedirectToAccessDenied = context => ApiIsteginseKodDon(context, StatusCodes.Status403Forbidden);
 });
 
-builder.Services.AddControllersWithViews()
+// TurkceDogrulamaMesajlari: ASP.NET Core'un İngilizce hazır doğrulama mesajlarını Türkçe yapar (Dogrulama klasörü).
+builder.Services.AddControllersWithViews(options => TurkceDogrulamaMesajlari.Ekle(options))
     // API cevaplarında Türkçe harfler "ş" gibi kaçış kodlarına çevrilmesin, "ş" olarak yazılsın.
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All));
@@ -62,6 +67,9 @@ builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
 
 // Evcil hayvan işlemleri (aşı takvimi) servisi; REST API ve MCP aynı servisi kullanır.
 builder.Services.AddScoped<IHayvanServisi, HayvanServisi>();
+
+// Evcil hayvan fotoğraflarını kaydetme/silme servisi.
+builder.Services.AddScoped<IFotografServisi, FotografServisi>();
 
 // ---------- MCP (Model Context Protocol) sunucusu ----------
 // Yapay zekâ asistanları /mcp adresine bağlanır ve Mcp/VetKlinikMcpAraclari.cs'teki araçları çağırır.
@@ -131,6 +139,26 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Durum kodu sayfaları: içi boş bir 404 (bulunamadı) veya 400 cevabında tarayıcının boş sayfası yerine
+// bizim Türkçe sayfamız gösterilir (HomeController.Durum). Örn: üye, adresteki id'yi değiştirip başkasının
+// hayvanını açmaya çalışırsa "Sayfa bulunamadı" görür. Durum kodu değişmez, cevap yine 404 olur.
+// /api ve /mcp hariç (UseWhen): onları çağıran programlar HTML sayfa değil, durum kodu ve JSON bekler.
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
+    dal => dal.UseStatusCodePagesWithReExecute("/Home/Durum", "?kod={0}"));
+
+// Kullanıcıların yüklediği hayvan fotoğrafları (wwwroot/uploads) "/uploads/..." adresinden sunulur.
+// Neden ayrıca gerekli: aşağıdaki MapStaticAssets sadece derleme anında wwwroot'ta olan dosyaları (css, js) sunar;
+// uygulama çalışırken yüklenen fotoğrafları tanımaz.
+var yuklemeKlasoru = Path.Combine(app.Environment.WebRootPath, "uploads");
+Directory.CreateDirectory(yuklemeKlasoru); // PhysicalFileProvider klasörün var olmasını ister
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(yuklemeKlasoru),
+    RequestPath = "/uploads"
+});
+
 // Her istekte yukarıdaki Türkçe kültürü uygula (formdan gelen sayıları okuma ve tarih/sayı gösterme).
 app.UseRequestLocalization();
 app.UseRouting();

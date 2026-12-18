@@ -10,53 +10,83 @@
     <link rel="stylesheet" href="~/VetKlinik.styles.css" asp-append-version="true" />
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark navbar-vetklinik box-shadow mb-3">
+    @{
+        // Menüde o an açık olan sayfanın bağlantısı "active" sınıfıyla vurgulanır.
+        // RouteData: isteğin hangi controller/action'a gittiği bilgisi (ör. "Hayvanlarim" / "Index").
+        var aktifController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var aktifAction = ViewContext.RouteData.Values["action"]?.ToString();
+        string Aktif(string controller, string? action = null) =>
+            aktifController == controller && (action is null || aktifAction == action) ? "active" : "";
+    }
+    @* SVG ikonları (pati, saat, telefon...) bir kez tanımlanır, sayfalarda <use href="#..."> ile kullanılır *@
+    <partial name="_Ikonlar" />
+
+    @* sticky-top: sayfa aşağı kaydırılınca menü üstte sabit kalır *@
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark navbar-vetklinik">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">VetKlinik</a>
+                <a class="navbar-brand marka" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="marka-logo"><svg class="ikon" width="22" height="22"><use href="#pati" /></svg></span>
+                    VetKlinik
+                </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+                        aria-expanded="false" aria-label="Menüyü aç/kapat">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                    <ul class="navbar-nav flex-grow-1 gap-sm-1 ms-sm-3">
                         <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
+                            <a class="nav-link @Aktif("Home", "Index")" asp-area="" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
-                        </li>
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            @* Admin: hizmet ve veteriner YÖNETİM sayfaları (bu sayfalar sadece Admin'e açık) *@
+                            <li class="nav-item">
+                                <a class="nav-link @Aktif("Hizmetler")" asp-controller="Hizmetler" asp-action="Index">Hizmetler</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @Aktif("Veterinerler")" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
+                            </li>
+                        }
+                        else
+                        {
+                            @* Diğer herkes: ana sayfadaki "Hizmetlerimiz" ve "Veterinerlerimiz" bölümlerine gider
+                               (asp-fragment -> adresin sonuna #hizmetler eklenir, sayfa o bölüme kayar) *@
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="hizmetler">Hizmetler</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="veterinerler">Veterinerler</a>
+                            </li>
+                        }
                         @* Hayvanlarım ve Randevularım bağlantıları sadece hayvan sahibi (Uye) rolündeki kullanıcıya görünür *@
                         @if (User.IsInRole(Roller.Uye))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Hayvanlarim" asp-action="Index">Hayvanlarım</a>
+                                <a class="nav-link @Aktif("Hayvanlarim")" asp-controller="Hayvanlarim" asp-action="Index">Hayvanlarım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Randevularim" asp-action="Index">Randevularım</a>
+                                <a class="nav-link @Aktif("Randevularim")" asp-controller="Randevularim" asp-action="Index">Randevularım</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="McpErisimi" asp-action="Index">Yapay Zekâ (MCP)</a>
+                                <a class="nav-link @Aktif("McpErisimi")" asp-controller="McpErisimi" asp-action="Index">Yapay Zekâ (MCP)</a>
                             </li>
                         }
                         @* Veteriner kendi randevularını (onay + muayene notu) RandevularController'da yönetir *@
                         @if (User.IsInRole(Roller.Veteriner))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Randevular" asp-action="Index">Randevularım</a>
+                                <a class="nav-link @Aktif("Randevular")" asp-controller="Randevular" asp-action="Index">Randevularım</a>
                             </li>
                         }
                         @* Randevular ve Admin Paneli bağlantıları sadece Admin rolündeki kullanıcıya görünür *@
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">
-                                <a class="nav-link" asp-controller="Randevular" asp-action="Index">Randevular</a>
+                                <a class="nav-link @Aktif("Randevular")" asp-controller="Randevular" asp-action="Index">Randevular</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
+                                <a class="nav-link @Aktif("Admin")" asp-area="" asp-controller="Admin" asp-action="Index">Admin Paneli</a>
                             </li>
                         }
                     </ul>
@@ -65,7 +95,7 @@
             </div>
         </nav>
     </header>
-    <div class="container">
+    <div class="container sayfa-icerik pt-4">
         <main role="main" class="pb-3">
             @* İşlem sonrası tek seferlik mesajlar (controller'da TempData["Basari"] / TempData["Hata"]) *@
             @if (TempData["Basari"] is string basari)
@@ -86,9 +116,13 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - VetKlinik - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <footer class="site-alti">
+        <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+            <a class="marka" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="marka-logo"><svg class="ikon" width="17" height="17"><use href="#pati" /></svg></span>
+                VetKlinik
+            </a>
+            <span>&copy; 2026 VetKlinik &middot; Veteriner Kliniği Randevu ve Hasta Takip Sistemi</span>
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>

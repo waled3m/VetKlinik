@@ -36,14 +36,17 @@
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="card-title">Hasta ve Sahibi</h5>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="foto-kucuk"><partial name="_HayvanFotografi" model="hayvan" /></div>
+                    <h5 class="card-title mb-0">Hasta ve Sahibi</h5>
+                </div>
                 <dl class="row mb-0">
                     <dt class="col-5">Türü / Irkı</dt>
                     <dd class="col-7">@hayvan.Tur.GorunenAd() / @(hayvan.Irk ?? "-")</dd>
                     <dt class="col-5">Doğum Tarihi</dt>
                     <dd class="col-7">@hayvan.DogumTarihi.ToString("dd.MM.yyyy")</dd>
                     <dt class="col-5">Kilo</dt>
-                    <dd class="col-7">@hayvan.Kilo.ToString("N2") kg</dd>
+                    <dd class="col-7">@hayvan.Kilo.Sayi() kg</dd>
                     <dt class="col-5">Sahibi</dt>
                     <dd class="col-7">
                         @sahip?.AdSoyad<br />

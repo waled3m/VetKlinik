@@ -43,7 +43,7 @@ else
                     <td>@randevu.EvcilHayvan?.Ad</td>
                     <td>@randevu.Veteriner?.AdSoyad</td>
                     <td>@randevu.Hizmet?.Ad</td>
-                    <td class="text-end">@randevu.Ucret.ToString("N2") ₺</td>
+                    <td class="text-end">@randevu.Ucret.TL()</td>
                     @* Durum rozeti: renkleri ortak partial view'da (Views/Shared/_DurumRozeti.cshtml) *@
                     <td><partial name="_DurumRozeti" model="randevu.Durum" /></td>
                     <td class="text-end">

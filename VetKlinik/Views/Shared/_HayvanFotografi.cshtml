@@ -1,0 +1,13 @@
+@model EvcilHayvan
+@using VetKlinik.Models.Enums
+@* Hayvanın fotoğrafı; fotoğraf yüklenmemişse türüne göre bir simge (🐱, 🐶 ...).
+   Boyutu, bu partial'ı çağıran sayfadaki kapsayıcının sınıfı belirler: foto-kucuk / foto-orta / foto-buyuk (site.css).
+   Kullanan sayfalar: Hayvanlarım listesi, hayvan detayı, veterinerin muayene sayfası. *@
+@if (!string.IsNullOrEmpty(Model.FotografYolu))
+{
+    <img src="@Model.FotografYolu" alt="@Model.Ad" class="hayvan-foto" />
+}
+else
+{
+    <div class="hayvan-foto hayvan-foto-yok" role="img" aria-label="@Model.Ad">@Model.Tur.Simge()</div>
+}

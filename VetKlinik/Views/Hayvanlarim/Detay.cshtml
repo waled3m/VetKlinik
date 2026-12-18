@@ -15,16 +15,21 @@
     </div>
 </div>
 
-<dl class="row mb-4">
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Tur)</dt>
-    <dd class="col-sm-9">@Model.Tur.GorunenAd()</dd>
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Irk)</dt>
-    <dd class="col-sm-9">@(Model.Irk ?? "-")</dd>
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
-    <dd class="col-sm-9">@Model.DogumTarihi.ToString("dd.MM.yyyy")</dd>
-    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Kilo)</dt>
-    <dd class="col-sm-9">@Model.Kilo.ToString("N2") kg</dd>
-</dl>
+<div class="d-flex flex-column flex-sm-row align-items-sm-center gap-4 mb-4">
+    <div class="foto-buyuk flex-shrink-0">
+        <partial name="_HayvanFotografi" model="Model" />
+    </div>
+    <dl class="row mb-0 flex-grow-1">
+        <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Tur)</dt>
+        <dd class="col-sm-8">@Model.Tur.GorunenAd()</dd>
+        <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Irk)</dt>
+        <dd class="col-sm-8">@(Model.Irk ?? "-")</dd>
+        <dt class="col-sm-4">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
+        <dd class="col-sm-8">@Model.DogumTarihi.ToString("dd.MM.yyyy") <span class="text-muted">(@Model.DogumTarihi.Yas())</span></dd>
+        <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Kilo)</dt>
+        <dd class="col-sm-8">@Model.Kilo.Sayi() kg</dd>
+    </dl>
+</div>
 
 @* id: "Randevularım" sayfasındaki "Muayene Notu" bağlantısı doğrudan bu bölüme iner (#muayene-gecmisi) *@
 <h4 class="mb-3" id="muayene-gecmisi">Muayene Geçmişi</h4>

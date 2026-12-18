@@ -14,7 +14,7 @@
             <dt class="col-sm-4">@Html.DisplayNameFor(m => m.SureDakika)</dt>
             <dd class="col-sm-8">@Model.SureDakika</dd>
             <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Ucret)</dt>
-            <dd class="col-sm-8">@Model.Ucret.ToString("N2") ₺</dd>
+            <dd class="col-sm-8">@Model.Ucret.TL()</dd>
         </dl>
 
         @if (randevuSayisi > 0)

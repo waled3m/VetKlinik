@@ -34,10 +34,15 @@ public class RandevuServisi : IRandevuServisi
         var baslangic = new DateTime(talep.BaslangicZamani.Year, talep.BaslangicZamani.Month, talep.BaslangicZamani.Day,
                                      talep.BaslangicZamani.Hour, talep.BaslangicZamani.Minute, 0);
 
-        // Kural 1: geçmişe randevu alınamaz.
+        // Kural 1: geçmişe randevu alınamaz; en fazla 1 yıl sonrasına alınabilir
+        // (çok uzak bir tarih, ör. 9999 yılı, aşağıdaki gün hesaplarında taşmaya ve hataya yol açmasın).
         if (baslangic <= DateTime.Now)
         {
             return IslemSonucu<Randevu>.Hatali("Geçmiş bir saate randevu alınamaz.");
+        }
+        if (baslangic.Date > DateTime.Today.AddYears(1))
+        {
+            return IslemSonucu<Randevu>.Hatali("Randevu en fazla 1 yıl sonrası için alınabilir.");
         }
 
         // Kural 2: hayvan, randevuyu alan kişiye ait olmalı.
@@ -164,9 +169,15 @@ public class RandevuServisi : IRandevuServisi
 
     public async Task<IslemSonucu<List<UygunVeterinerDto>>> UygunSaatlerAsync(int hizmetId, DateOnly tarih)
     {
-        if (tarih < DateOnly.FromDateTime(DateTime.Today))
+        // Randevu almadaki tarih kuralıyla aynı: geçmiş olamaz, en fazla 1 yıl sonrası.
+        var bugun = DateOnly.FromDateTime(DateTime.Today);
+        if (tarih < bugun)
         {
             return IslemSonucu<List<UygunVeterinerDto>>.Hatali("Geçmiş bir tarih için uygun saat aranamaz.");
+        }
+        if (tarih > bugun.AddYears(1))
+        {
+            return IslemSonucu<List<UygunVeterinerDto>>.Hatali("En fazla 1 yıl sonrası için uygun saat aranabilir.");
         }
 
         var hizmet = await _db.Hizmetler.AsNoTracking().FirstOrDefaultAsync(h => h.Id == hizmetId);

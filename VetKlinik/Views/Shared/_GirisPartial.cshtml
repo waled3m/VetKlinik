@@ -3,16 +3,25 @@
 @inject UserManager<Kullanici> KullaniciYoneticisi
 
 @* Menünün sağ tarafı: giriş yapılmışsa kullanıcının adı ve Çıkış, yapılmamışsa Giriş / Kayıt Ol *@
-<ul class="navbar-nav">
+@{
+    // Metnin ilk harfi; metin boşsa boş döner (boş metinde [..1] hata verirdi).
+    static string IlkHarf(string? metin) => string.IsNullOrEmpty(metin) ? "" : metin[..1];
+}
+<ul class="navbar-nav align-items-sm-center gap-2">
     @if (GirisYoneticisi.IsSignedIn(User))
     {
         var kullanici = await KullaniciYoneticisi.GetUserAsync(User);
+        // Ad ve soyadın baş harfleri (ör. Elif Şahin -> EŞ): adın yanındaki yuvarlakta görünür.
+        var basHarfler = IlkHarf(kullanici?.Ad) + IlkHarf(kullanici?.Soyad);
         <li class="nav-item">
-            <span class="nav-link">Merhaba, @kullanici?.AdSoyad</span>
+            <span class="kullanici-cip" title="Giriş yapan kullanıcı">
+                <span class="kullanici-avatar">@basHarfler</span>
+                @kullanici?.AdSoyad
+            </span>
         </li>
         <li class="nav-item">
             <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
-                <button type="submit" class="nav-link btn btn-link">Çıkış</button>
+                <button type="submit" class="btn btn-sm btn-menu">Çıkış</button>
             </form>
         </li>
     }
@@ -22,7 +31,7 @@
             <a class="nav-link" asp-controller="Hesap" asp-action="Giris">Giriş</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
+            <a class="btn btn-sm btn-menu btn-menu-dolu" asp-controller="Hesap" asp-action="Kayit">Kayıt Ol</a>
         </li>
     }
 </ul>

@@ -44,7 +44,9 @@ public class RaporlarApiController : ControllerBase
             sorgu = sorgu.Where(r => r.BaslangicZamani >= ilkAn);
         }
 
-        if (bitis is not null)
+        // bitis takvimin son günü (9999-12-31) ise "ertesi gün" hesaplanamaz (hata verir);
+        // zaten her randevuyu kapsar, o yüzden bu durumda filtre eklenmez.
+        if (bitis is not null && bitis < DateOnly.MaxValue)
         {
             var sonrakiGun = bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue); // bitiş günü dahil
             sorgu = sorgu.Where(r => r.BaslangicZamani < sonrakiGun);

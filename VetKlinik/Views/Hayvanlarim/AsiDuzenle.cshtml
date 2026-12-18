@@ -24,7 +24,7 @@
             <div class="row">
                 <div class="col-sm-6 mb-3">
                     <label asp-for="UygulamaTarihi" class="form-label"></label>
-                    <input asp-for="UygulamaTarihi" type="date" class="form-control" max="@bugun" />
+                    <input asp-for="UygulamaTarihi" type="date" class="form-control" max="@bugun" data-msg-max="Aşı tarihi bugünden sonra olamaz." />
                     <span asp-validation-for="UygulamaTarihi" class="text-danger"></span>
                 </div>
                 <div class="col-sm-6 mb-3">

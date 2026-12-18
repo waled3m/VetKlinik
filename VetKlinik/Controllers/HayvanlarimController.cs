@@ -19,12 +19,15 @@ public class HayvanlarimController : Controller
     private readonly AppDbContext _db;
     private readonly UserManager<Kullanici> _kullaniciYoneticisi;
     private readonly IRandevuServisi _randevuServisi;
+    private readonly IFotografServisi _fotografServisi;
 
-    public HayvanlarimController(AppDbContext db, UserManager<Kullanici> kullaniciYoneticisi, IRandevuServisi randevuServisi)
+    public HayvanlarimController(AppDbContext db, UserManager<Kullanici> kullaniciYoneticisi,
+                                 IRandevuServisi randevuServisi, IFotografServisi fotografServisi)
     {
         _db = db;
         _kullaniciYoneticisi = kullaniciYoneticisi;
         _randevuServisi = randevuServisi;
+        _fotografServisi = fotografServisi;
     }
 
     // GET: /Hayvanlarim
@@ -67,17 +70,26 @@ public class HayvanlarimController : Controller
     }
 
     // POST: /Hayvanlarim/Ekle
-    // [Bind]: SahipId formdan alınmaz; sahibi sunucu kendisi, giriş yapan kullanıcıdan belirler.
+    // [Bind]: SahipId ve FotografYolu formdan alınmaz; sahibi sunucu kendisi, giriş yapan kullanıcıdan belirler,
+    // fotoğraf adresini de fotoğrafı kaydettikten sonra kendisi yazar.
+    // fotograf: formdaki dosya kutusu (name="fotograf"); dosya seçilmediyse null gelir.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Ekle([Bind("Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan)
+    public async Task<IActionResult> Ekle([Bind("Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan, IFormFile? fotograf)
     {
         SahipAlaniniDogrulamadanCikar();
         DogumTarihiKontrolu(hayvan);
+        FotografKontrolu(fotograf);
 
         if (!ModelState.IsValid)
         {
             return View(hayvan);
+        }
+
+        // Fotoğraf, bütün kontroller geçtikten sonra kaydedilir (hatalı formda boşuna dosya oluşmasın).
+        if (fotograf is not null)
+        {
+            hayvan.FotografYolu = await _fotografServisi.KaydetAsync(fotograf);
         }
 
         hayvan.SahipId = _kullaniciYoneticisi.GetUserId(User)!;
@@ -101,22 +113,17 @@ public class HayvanlarimController : Controller
     }
 
     // POST: /Hayvanlarim/Duzenle/5
+    // fotograf: yeni fotoğraf seçildiyse dosya, seçilmediyse null.
+    // fotografiKaldir: "Fotoğrafı kaldır" kutusu işaretliyse true.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Duzenle(int id, [Bind("Id,Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan)
+    public async Task<IActionResult> Duzenle(int id, [Bind("Id,Ad,Tur,Irk,DogumTarihi,Kilo")] EvcilHayvan hayvan,
+                                             IFormFile? fotograf, bool fotografiKaldir)
     {
         // Adresteki id ile formdaki id aynı olmalı.
         if (id != hayvan.Id)
         {
             return BadRequest();
-        }
-
-        SahipAlaniniDogrulamadanCikar();
-        DogumTarihiKontrolu(hayvan);
-
-        if (!ModelState.IsValid)
-        {
-            return View(hayvan);
         }
 
         var mevcut = await SahipliHayvanlar().FirstOrDefaultAsync(e => e.Id == id);
@@ -125,12 +132,41 @@ public class HayvanlarimController : Controller
             return NotFound();
         }
 
+        SahipAlaniniDogrulamadanCikar();
+        DogumTarihiKontrolu(hayvan);
+        FotografKontrolu(fotograf);
+
+        if (!ModelState.IsValid)
+        {
+            // Form hatalarla tekrar gösterilirken mevcut fotoğraf da görünsün.
+            hayvan.FotografYolu = mevcut.FotografYolu;
+            return View(hayvan);
+        }
+
         mevcut.Ad = hayvan.Ad;
         mevcut.Tur = hayvan.Tur;
         mevcut.Irk = hayvan.Irk;
         mevcut.DogumTarihi = hayvan.DogumTarihi;
         mevcut.Kilo = hayvan.Kilo;
+
+        // Fotoğraf: yeni dosya seçildiyse eskisinin yerine geçer; "kaldır" işaretliyse fotoğraf silinir.
+        var eskiFotograf = mevcut.FotografYolu;
+        if (fotograf is not null)
+        {
+            mevcut.FotografYolu = await _fotografServisi.KaydetAsync(fotograf);
+        }
+        else if (fotografiKaldir)
+        {
+            mevcut.FotografYolu = null;
+        }
+
         await _db.SaveChangesAsync();
+
+        // Eski dosya, veritabanı güncellendikten SONRA silinir (kayıt başarısız olursa fotoğraf kaybolmasın).
+        if (eskiFotograf != mevcut.FotografYolu)
+        {
+            _fotografServisi.Sil(eskiFotograf);
+        }
 
         TempData["Basari"] = $"\"{mevcut.Ad}\" güncellendi.";
         return RedirectToAction(nameof(Index));
@@ -167,6 +203,9 @@ public class HayvanlarimController : Controller
         // bağlı kayıtlar veritabanı tarafından otomatik silinir.
         _db.EvcilHayvanlar.Remove(hayvan);
         await _db.SaveChangesAsync();
+
+        // Hayvanın fotoğrafı varsa diskten de silinir.
+        _fotografServisi.Sil(hayvan.FotografYolu);
 
         TempData["Basari"] = $"\"{hayvan.Ad}\" silindi.";
         return RedirectToAction(nameof(Index));
@@ -313,6 +352,21 @@ public class HayvanlarimController : Controller
         if (hayvan.DogumTarihi > BugunTarihi())
         {
             ModelState.AddModelError(nameof(EvcilHayvan.DogumTarihi), "Doğum tarihi bugünden sonra olamaz.");
+        }
+    }
+
+    // Fotoğraf seçildiyse türü ve boyutu uygun mu? Değilse hata, formda dosya kutusunun altında görünür.
+    private void FotografKontrolu(IFormFile? fotograf)
+    {
+        if (fotograf is null)
+        {
+            return;
+        }
+
+        var hata = _fotografServisi.KontrolEt(fotograf);
+        if (hata is not null)
+        {
+            ModelState.AddModelError("fotograf", hata);
         }
     }
 

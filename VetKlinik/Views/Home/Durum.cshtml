@@ -1,0 +1,23 @@
+@{
+    var kod = (int)ViewBag.Kod;
+
+    // Durum koduna göre başlık ve açıklama.
+    var (baslik, aciklama) = kod switch
+    {
+        404 => ("Sayfa bulunamadı",
+                "Aradığınız sayfa veya kayıt bulunamadı. Adres yanlış yazılmış ya da kayıt silinmiş olabilir."),
+        400 => ("Geçersiz istek",
+                "Gönderilen bilgiler anlaşılamadı. Lütfen sayfayı yenileyip tekrar deneyin."),
+        _ => ("Bir sorun oluştu",
+              "İsteğiniz tamamlanamadı. Lütfen daha sonra tekrar deneyin.")
+    };
+
+    ViewData["Title"] = baslik;
+}
+
+<div class="text-center my-5">
+    <div class="display-1 durum-kodu">@kod</div>
+    <h2 class="mb-3">@baslik</h2>
+    <p class="text-muted mb-4">@aciklama</p>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Ana Sayfaya Dön</a>
+</div>

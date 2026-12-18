@@ -43,11 +43,24 @@ public class HomeController : Controller
         return View(model);
     }
 
-    public IActionResult Privacy()
+    // GET: /Home/Durum?kod=404
+    // 404 (bulunamadı), 400 (geçersiz istek) gibi içi boş cevaplarda gösterilen Türkçe sayfa.
+    // Program.cs'teki UseStatusCodePagesWithReExecute isteği buraya yönlendirir; durum kodu (404 ...) aynı kalır.
+    public IActionResult Durum(int kod)
     {
+        // Sayfa adres çubuğundan doğrudan açılırsa kod gelmez (0): "bulunamadı" gibi davran.
+        if (kod == 0)
+        {
+            kod = StatusCodes.Status404NotFound;
+            Response.StatusCode = kod;
+        }
+
+        ViewBag.Kod = kod;
         return View();
     }
 
+    // Beklenmeyen bir hata (exception) olunca gösterilen sayfa. Sadece Development dışında kullanılır
+    // (Development'ta ASP.NET Core'un ayrıntılı hata sayfası çıkar), bkz. Program.cs UseExceptionHandler.
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error()
     {

@@ -55,3 +55,143 @@
         </div>
     </div>
 </div>
+
+@* ---------- Hizmet raporu (REST API ile) ----------
+   Tablo sunucuda değil, tarayıcıda doldurulur: aşağıdaki JavaScript GET /api/raporlar/hizmetler adresinden
+   JSON alır. Tarih seçilirse ?baslangic=...&bitis=... eklenir, sadece o aralıktaki randevular sayılır. *@
+<div class="card mt-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+            <div>
+                <h5 class="card-title mb-1">Hizmet Raporu</h5>
+                <p class="text-muted small mb-0">
+                    Hizmet türüne göre randevu sayısı ve ciro. Ciro tamamlanan randevulardan hesaplanır;
+                    iptal edilen ve reddedilen randevular sayılmaz.
+                </p>
+            </div>
+            <form id="raporFiltresi" class="d-flex flex-wrap align-items-end gap-2">
+                <div>
+                    <label for="raporBaslangic" class="form-label small mb-0">Başlangıç</label>
+                    <input type="date" id="raporBaslangic" class="form-control form-control-sm" />
+                </div>
+                <div>
+                    <label for="raporBitis" class="form-label small mb-0">Bitiş</label>
+                    <input type="date" id="raporBitis" class="form-control form-control-sm" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Filtrele</button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th class="text-end">Randevu</th>
+                        <th class="text-end">Tamamlanan</th>
+                        <th class="text-end">Ciro</th>
+                        <th class="w-25"></th>
+                    </tr>
+                </thead>
+                <tbody id="raporSatirlari"></tbody>
+                <tfoot id="raporToplami"></tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Cevap (JSON): [{ "hizmetId": 1, "hizmetAdi": "Genel Muayene", "randevuSayisi": 4, "tamamlananSayisi": 2, "ciro": 1000 }, ...]
+        // Admin giriş yaptığı için tarayıcı oturum çerezini isteğe kendisi ekler; API [Authorize(Roles = Admin)] ile korunur.
+        const satirlar = document.getElementById('raporSatirlari');
+        const toplamSatiri = document.getElementById('raporToplami');
+        // Türkçe sayı biçimi: 1500 -> "1.500,00"
+        const sayiBicimi = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        async function raporuGetir() {
+            // Sadece seçilen tarihler adrese eklenir: /api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
+            const parametreler = new URLSearchParams();
+            const baslangic = document.getElementById('raporBaslangic').value;
+            const bitis = document.getElementById('raporBitis').value;
+            if (baslangic) parametreler.set('baslangic', baslangic);
+            if (bitis) parametreler.set('bitis', bitis);
+
+            mesajGoster('Yükleniyor...', 'text-muted');
+            try {
+                const cevap = await fetch('/api/raporlar/hizmetler?' + parametreler);
+
+                // 401/403: oturum süresi dolmuş. API bu durumda boş cevap döner (JSON yok), o yüzden önce bunu kontrol ediyoruz.
+                if (cevap.status === 401 || cevap.status === 403) {
+                    mesajGoster('Oturumunuzun süresi dolmuş. Lütfen sayfayı yenileyip tekrar giriş yapın.', 'text-danger');
+                    return;
+                }
+
+                const veri = await cevap.json();
+                if (!cevap.ok) {
+                    // 400: ör. bitiş tarihi başlangıçtan önce; neden "detail" alanında.
+                    mesajGoster(veri.detail ?? 'Rapor alınamadı.', 'text-danger');
+                    return;
+                }
+                raporuYaz(veri);
+            } catch {
+                mesajGoster('Sunucuya ulaşılamadı.', 'text-danger');
+            }
+        }
+
+        function raporuYaz(rapor) {
+            if (rapor.length === 0) {
+                mesajGoster('Bu aralıkta randevu yok.', 'text-muted');
+                return;
+            }
+
+            satirlar.replaceChildren();
+            // Çubuğun uzunluğu: en yüksek ciroya göre yüzde.
+            const enYuksekCiro = Math.max(...rapor.map(r => r.ciro), 1);
+            for (const r of rapor) {
+                const cubuk = document.createElement('div');
+                cubuk.className = 'rapor-cubuk';
+                cubuk.style.width = (r.ciro / enYuksekCiro * 100) + '%';
+                satirlar.append(satirOlustur([r.hizmetAdi, r.randevuSayisi, r.tamamlananSayisi, sayiBicimi.format(r.ciro) + ' ₺'], cubuk));
+            }
+
+            // Toplam satırı: her sütunun toplamı (reduce: listeyi tek bir değere indirger).
+            const topla = alan => rapor.reduce((toplam, r) => toplam + r[alan], 0);
+            const toplam = satirOlustur(['Toplam', topla('randevuSayisi'), topla('tamamlananSayisi'), sayiBicimi.format(topla('ciro')) + ' ₺'], null);
+            toplam.className = 'fw-semibold';
+            toplamSatiri.replaceChildren(toplam);
+        }
+
+        // Tablo satırı. textContent: değerler HTML olarak değil düz yazı olarak eklenir (güvenli).
+        function satirOlustur(degerler, cubuk) {
+            const tr = document.createElement('tr');
+            degerler.forEach((deger, sira) => {
+                const td = document.createElement('td');
+                td.textContent = deger;
+                if (sira > 0) td.className = 'text-end'; // sayılar sağa yaslı
+                tr.append(td);
+            });
+            const cubukHucresi = document.createElement('td');
+            if (cubuk) cubukHucresi.append(cubuk);
+            tr.append(cubukHucresi);
+            return tr;
+        }
+
+        function mesajGoster(metin, sinif) {
+            const td = document.createElement('td');
+            td.colSpan = 5;
+            td.className = sinif;
+            td.textContent = metin;
+            const tr = document.createElement('tr');
+            tr.append(td);
+            satirlar.replaceChildren(tr);
+            toplamSatiri.replaceChildren();
+        }
+
+        document.getElementById('raporFiltresi').addEventListener('submit', olay => {
+            olay.preventDefault(); // form sayfayı yenilemesin, sadece tablo yeniden dolsun
+            raporuGetir();
+        });
+
+        raporuGetir(); // sayfa açılınca bütün zamanların raporu
+    </script>
+}
